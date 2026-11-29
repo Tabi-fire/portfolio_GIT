@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Просмотр видео</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Стили для новых кастомных модальных окон (в точности как в account.html) */
+        .modal-overlay-custom {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .modal-overlay-custom.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .studio-confirm-box {
+            background: #212121;
+            border: 1px solid #333;
+            border-radius: 12px;
+            width: 440px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            transform: scale(0.9);
+            transition: transform 0.2s ease;
+        }
+        .modal-overlay-custom.active .studio-confirm-box {
+            transform: scale(1);
+        }
+        .studio-icon-warning { font-size: 44px; color: #f1c40f; margin-bottom: 12px; }
+        .studio-icon-danger { font-size: 44px; color: #ff4e4e; margin-bottom: 12px; }
+        .studio-modal-title { color: #fff; font-size: 19px; font-weight: bold; margin-bottom: 12px; font-family: sans-serif; }
+        .studio-modal-text { color: #aaa; font-size: 13.5px; line-height: 1.5; margin-bottom: 25px; padding: 0 10px; font-family: sans-serif; }
+        .studio-modal-actions { display: flex; justify-content: center; gap: 12px; }
+        .btn-studio-cancel { background: #2b2b2b; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-studio-confirm { background: #ff4e4e; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-studio-warn { background: #f1c40f; color: #000; border: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+        /* Стили для выпадающего меню общей модераторской кнопки */
+        .mod-dropdown-wrapper { position: relative; display: inline-block; }
+        .mod-menu-popup {
+            display: none;
+            position: absolute;
+            top: 110%;
+            right: 0;
+            background-color: var(--bg-box, #272727);
+            border: 1px solid var(--border-color, #383838);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            z-index: 1000;
+            min-width: 220px;
+            overflow: hidden;
+            padding: 6px 0;
+        }
+        .mod-menu-item {
+            display: block;
+            width: 100%;
+            padding: 10px 16px;
+            background: none;
+            border: none;
+            text-align: left;
+            color: #ff4e4e !important;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .mod-menu-item:hover {
+            background-color: rgba(255, 78, 78, 0.1);
+        }
+    </style>
+</head>
+<body>
+    {% if video_banned %}
+<div id="videoBanModal" class="studio-ban-overlay">
+    <div class="studio-ban-content text-center">
+        <div class="studio-ban-icon-container error-bg">
+            <svg class="studio-ban-icon text-danger" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+            </svg>
+        </div>
+        <h3 class="studio-ban-title">Видео недоступно</h3>
+        <p class="studio-ban-text">Этот видеоматериал был заблокирован модератором платформы за нарушение правил публикации или удален.</p>
+        <div class="studio-ban-actions-single">
+            <a href="{{ url_for('index') }}" class="btn-studio-ban-primary">На главную страницу</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.studio-ban-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.75) !important;
+    backdrop-filter: blur(6px);
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    z-index: 999999 !important;
+}
+.studio-ban-content {
+    background: #212121;
+    border: 1px solid #383838;
+    border-radius: 12px;
+    padding: 32px;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 24px 38px 3px rgba(0,0,0,0.5);
+    animation: studioFadeIn 0.2s ease-out;
+}
+.text-center { text-align: center; }
+.studio-ban-icon-container {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+}
+.error-bg { background-color: rgba(255, 78, 78, 0.1); }
+.text-danger { color: #ff4e4e; }
+.studio-ban-icon { width: 32px; height: 32px; }
+.studio-ban-title { font-size: 1.3rem; font-weight: 600; color: #ffffff; margin: 0 0 12px 0; font-family: sans-serif; }
+.studio-ban-text { font-size: 0.95rem; color: #aaaaaa; line-height: 1.6; margin: 0 0 24px 0; font-family: sans-serif; }
+.studio-ban-actions-single { display: flex; width: 100%; }
+.btn-studio-ban-primary {
+    display: block; width: 100%; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer;
+    text-decoration: none; text-align: center; background-color: #ff0000; color: #ffffff; border: none; transition: background 0.2s; font-family: sans-serif;
+}
+.btn-studio-ban-primary:hover { background-color: #cc0000; }
+@keyframes studioFadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+</style>
+{% endif %}
+
+    <header>
+        <div class="logo"><a href="{{ url_for('index') }}">Vitube</a></div>
+        <form action="{{ url_for('index') }}" method="GET" class="search-form">
+            <input type="text" name="q" placeholder="Поиск" value="{{ request.args.get('q', '') }}">
+            <button type="submit" title="Поиск">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            </button>
+        </form>
+        <div class="header-right">
+            <a href="{{ url_for('studio_dashboard', upload=1) }}" class="btn-create"><span style="font-size: 18px; font-weight: bold;">+</span> Создать</a>
+            <div class="profile-container">
+                <button class="profile-circle-btn" onclick="toggleDropdown(event)">
+                    {% if current_user_avatar %}
+                        <img src="{{ current_user_avatar }}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <span>{{ current_username[0] | upper if current_username else 'U' }}</span>
+                    {% endif %}
+                </button>
+                <div id="profile-dropdown" class="dropdown-menu">
+                    {% if session.get('user_id') %}
+                        <div class="user-name-title">@{{ session['username'] }}</div>
+                        <a href="{{ url_for('channel_page', username=session['username']) }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                            </svg>
+                            Мой канал
+                        </a>
+                        <a href="{{ url_for('studio_dashboard') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                            </svg>
+                            Творческая студия
+                        </a>
+                        <a href="{{ url_for('account_page') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                            </svg>
+                            Аккаунт
+                        </a>
+                        <a href="{{ url_for('logout') }}" style="color: #ff4e4e;">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="#ff4e4e">
+                                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                            </svg>
+                            Выйти
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z"/>
+                            </svg>
+                            Войти
+                        </a>
+                        <a href="{{ url_for('register') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            </svg>
+                            Регистрация
+                        </a>
+                    {% endif %}
+                    <button onclick="toggleTheme(event)" id="theme-toggle-btn">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path d="M9 2c-1.05 0-2.05.16-3 .46 4.06 1.27 7 5.06 7 9.54 0 4.48-2.94 8.27-7 9.54.95.3 1.95.46 3 .46 5.52 0 10-4.48 10-10S14.52 2 9 2z"/>
+                        </svg>
+                        <span id="theme-text">Темная тема</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar-left">
+            <ul class="sidebar-menu">
+                <li class="{{ 'active' if request.endpoint == 'index' and not request.args.get('q') }}">
+                    <a href="{{ url_for('index') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Главная
+                    </a>
+                </li>
+
+                {% if session.get('user_id') %}
+                <li class="{{ 'active' if request.endpoint == 'history_page' }}">
+                    <a href="{{ url_for('history_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-.5-13v4.08l3.19 1.91.52-.87-2.71-1.62V7h-1z"/>
+                        </svg>
+                        История
+                    </a>
+                </li>
+                <li class="{{ 'active' if request.endpoint == 'liked_page' }}">
+                    <a href="{{ url_for('liked_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        Понравившиеся
+                    </a>
+                </li>
+                {% endif %}
+
+                <li>
+                    <a href="{{ url_for('updates_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                        Обновления
+                    </a>
+                </li>
+
+                {% if not session.get('user_id') %}
+                <li style="list-style: none; margin-top: 12px; font-size: 14px; color: var(--text-sub, #888); padding: 0 16px; line-height: 1.5;">
+                    Доступ к дополнительным функциям открывается через 
+                    <a href="{{ url_for('login') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Вход</a> 
+                    или 
+                    <a href="{{ url_for('register') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Регистрацию</a>.
+                </li>
+                {% endif %}
+            </ul>
+        </aside>
+
+        <main class="watch-container" data-id="{{ video.id }}" style="flex: 1; padding: 24px;">
+            <div class="main-content">
+                <div class="custom-player-wrapper" id="video-player-container">
+                    <video id="main-video" autoplay>
+                        <source src="{{ url_for('serve_video', video_id=video.id, filename=video.filename) }}" type="video/mp4">
+                        Ваш браузер не поддерживает тег видео.
+                    </video>
+                
+                    <div class="player-controls-panel">
+                        <div class="timeline-container" id="timeline-container">
+                            <div class="timeline-bar">
+                                <div class="timeline-buffered" id="buffered-bar"></div>
+                                <div class="timeline-current" id="current-progress"></div>
+                            </div>
+                            <div class="timeline-handle" id="progress-handle"></div>
+                        </div>
+                    
+                        <div class="controls-bottom-row">
+                            <div class="controls-left">
+                                <button class="player-btn" id="play-pause-btn" title="Воспроизвести (Space)">
+                                    <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                                </button>
+
+                                <div class="volume-container">
+                                    <button class="player-btn" id="mute-btn" title="Отключить звук (M)">
+                                        <svg class="icon-volume-high" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                                        <svg class="icon-volume-muted" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+                                    </button>
+                                    <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" class="player-volume-slider">
+                                </div>
+                            
+                                <div class="player-time-display">
+                                    <span id="time-current">0:00</span> / <span id="time-duration">0:00</span>
+                                </div>
+                            </div>
+                        
+                            <div class="controls-right">
+                                <div class="player-settings-wrapper">
+                                    <button class="player-btn" id="player-settings-btn" title="Настройки">
+                                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                                    </button>
+                                    <div class="player-speed-menu" id="speed-menu">
+                                        <div class="speed-menu-title">Скорость воспроизведения</div>
+                                        <button class="speed-option" data-speed="0.5">0.5x</button>
+                                        <button class="speed-option" data-speed="0.75">0.75x</button>
+                                        <button class="speed-option active" data-speed="1">Обычная</button>
+                                        <button class="speed-option" data-speed="1.25">1.25x</button>
+                                        <button class="speed-option" data-speed="1.5">1.5x</button>
+                                        <button class="speed-option" data-speed="2">2x</button>
+                                    </div>
+                                </div>
+
+                                <button class="player-btn" id="fullscreen-btn" title="Полноэкранный режим (F)">
+                                    <svg class="icon-fs-enter" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                                    <svg class="icon-fs-exit" viewBox="0 0 24 24"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <h1 style="color: var(--text-main); font-size: 24px; margin: 20px 0 10px 0; font-weight: bold;">{{ video.title }}</h1>
+                
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <a href="{{ url_for('channel_page', username=video.author) }}" style="width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #333; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fff; font-weight: bold;">
+                                {% if video.author_avatar %}
+                                    <img src="{{ url_for('static', filename='avatars/' + video.author_avatar) }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                {% else %}
+                                    <span>{{ video.author[0] | upper if video.author else 'А' }}</span>
+                                {% endif %}
+                            </a>
+                            <div>
+                                <a href="{{ url_for('channel_page', username=video.author) }}" style="font-size: 16px; font-weight: bold; color: var(--text-main); text-decoration: none; display: block;">
+                                    @{{ video.author if video.author else 'Аноним' }}
+                                </a>
+                                <span style="color: var(--text-sub); font-size: 13px;">
+                                    Подписчиков: <span id="sub-count-val" style="color: var(--text-main); font-weight: bold;">{{ sub_count }}</span>
+                                </span>
+                            </div>
+                        </div>
+                        
+                        {% if session.get('username') and session.get('username') != video.author %}
+                            <button id="subBtn" class="subscribe-btn" 
+                                style="padding: 10px 20px; border-radius: 20px; border: none; font-weight: bold; 
+                                background-color: {% if is_subscribed %}var(--border-color){% else %}#ff0000{% endif %}; 
+                                color: {% if is_subscribed %}var(--text-main){% else %}#ffffff{% endif %};" 
+                                onclick="toggleSubscription('{{ video.author }}')">
+                                {% if is_subscribed %}Вы подписаны{% else %}Подписаться{% endif %}
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    <div class="vote-actions" style="display: flex; gap: 10px;">
+                        <!-- ЛАЙК С ИКОНКОЙ -->
+                        <button id="likeBtn" onclick="likeVideo('{{ video.id }}')" style="padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; display: flex; align-items: center; gap: 5px; background-color: var(--bg-box); color: var(--text-main);">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
+                            </svg>
+                            <span id="like-count">{{ video.likes if video.likes else 0 }}</span>
+                        </button>
+                        <!-- ДИЗЛАЙК С ИКОНКОЙ -->
+                        <button id="dislikeBtn" onclick="dislikeVideo('{{ video.id }}')" style="padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; display: flex; align-items: center; gap: 5px; background-color: var(--bg-box); color: var(--text-main);">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                <path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/>
+                            </svg>
+                            <span id="dislike-count">{{ video.dislikes if video.dislikes else 0 }}</span>
+                        </button>
+                        
+                        <!-- ПОЖАЛОВАТЬСЯ С ИКОНКОЙ ФЛАГА -->
+                        <button onclick="toggleModal('reportModal', true)" style="padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; background-color: var(--bg-box); color: var(--text-main); font-weight: 500; display: flex; align-items: center; gap: 6px;">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                <path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/>
+                            </svg>
+                            Пожаловаться
+                        </button>
+
+                        <!-- МОДЕРАЦИЯ С ИКОНКОЙ ШЕСТЕРЁНКИ -->
+                        {% if is_moderator() %}
+                        <div class="mod-dropdown-wrapper">
+                            <button onclick="toggleModDropdown(event)" style="padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; background-color: var(--bg-box); color: var(--text-main); font-weight: 500; display: flex; align-items: center; gap: 6px;">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                                </svg>
+                                Модерация
+                            </button>
+                            <div id="mod-dropdown-menu" class="mod-menu-popup">
+                                <button onclick="openBanModal('banVideoModal')" class="mod-menu-item" style="display: flex; align-items: center; gap: 8px;">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+                                    </svg>
+                                    Блок. видео
+                                </button>
+                                <button onclick="openBanModal('banUserModal')" class="mod-menu-item" style="display: flex; align-items: center; gap: 8px;">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                                    </svg>
+                                    Блок. аккаунт
+                                </button>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="video-desc-box" style="background-color: var(--bg-box); padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+                    <p style="margin-top: 0; font-size: 14px; line-height: 1.5; color: var(--text-main); white-space: pre-wrap;">{{ video.description }}</p>
+                    <p class="video-tags-line" style="margin-bottom: 0; margin-top: 15px; color: #3ea6ff; font-weight: 500;">Теги: {{ video.tags }}</p>
+                </div>
+                
+                <div class="comments-section">
+                    <div class="comments-header-flex">
+                        <h3>Комментарии</h3>
+                                        
+                        <!-- Переносим селект сюда, убирая все лишние контейнеры -->
+                        <select id="comment-sort-select" onchange="sortComments()">
+                            <option value="newest">Сначала новые</option>
+                            <option value="popular">Популярные</option>
+                        </select>
+                    </div>
+
+                    <form class="comment-form" onsubmit="submitComment(event, '{{ video.id }}')">
+                        <input type="text" id="comment-input" placeholder="Введите комментарий..." required autocomplete="off">
+                        <button type="submit">Отправить</button>
+                    </form>
+
+                    <div class="comments-list" id="comments-list" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+
+            <div class="recommendations-sidebar">
+                <div id="recommendations-container">
+                    {% for rec in recommendations %}
+                    <div class="rec-card">
+                        <a href="{{ url_for('video_page', video_id=rec.id) }}" class="rec-thumb">
+                            <video src="{{ url_for('serve_video', video_id=rec.id, filename=rec.filename) }}#t=0.1" preload="metadata" muted></video>
+                        </a>
+                        <div class="rec-meta">
+                            <h4><a href="{{ url_for('video_page', video_id=rec.id) }}">{{ rec.title }}</a></h4>
+                            <p class="rec-views">{{ rec.author }}</p>
+                            <p class="rec-views">{{ rec.views }} просмотров</p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p style="color: var(--text-sub); font-size: 14px;">Пока нет других видео.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="reportModal" class="modal-overlay-custom" onclick="toggleModal('reportModal', false)">
+    <div class="studio-confirm-box" onclick="event.stopPropagation()" style="max-width: 500px; text-align: left;">
+        <div class="studio-icon-warning" style="text-align: center;">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="#f1c40f">
+                <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+            </svg>
+        </div>
+        <div class="studio-modal-title" style="text-align: center;">Пожаловаться на видео</div>
+        <div class="studio-modal-text" style="text-align: center; margin-bottom: 20px;">
+            Выберите причину жалобы и, при необходимости, добавьте пояснение.
+        </div>
+
+        <form id="report-form">
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; color: var(--text-sub); font-weight: 500;">Категория нарушения:</label>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    {% for key, name in {'spam':'Спам', 'copyright':'Нарушение авторских прав', 'offensive':'Оскорбительный контент', 'violence':'Насилие', 'porn':'Порнография', 'other':'Другое'}.items() %}
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 10px; border-radius: 6px; background: var(--bg-input);">
+                        <input type="radio" name="category" value="{{ key }}" required>
+                        <span>{{ name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label for="report-extra" style="display: block; margin-bottom: 8px; color: var(--text-sub); font-weight: 500;">Дополнительная информация (необязательно):</label>
+                <textarea id="report-extra" rows="3" style="width: 100%; padding: 10px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; box-sizing: border-box; resize: vertical;"></textarea>
+            </div>
+
+            <div class="studio-modal-actions" style="justify-content: flex-end; gap: 12px;">
+                <button type="button" class="btn-studio-cancel" onclick="toggleModal('reportModal', false)">Отмена</button>
+                <button type="submit" class="btn-studio-warn" style="background: #f1c40f; color: #000;">Отправить жалобу</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    {% if is_moderator() %}
+    <div id="banVideoModal" class="modal-overlay-custom" onclick="toggleModal('banVideoModal', false)">
+        <div class="studio-confirm-box" onclick="event.stopPropagation()">
+            <div class="studio-icon-danger">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="#ff4e4e">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2z"/>
+                </svg>
+            </div>
+            <div class="studio-modal-title">Заблокировать видеоролик?</div>
+            <div class="studio-modal-text">
+                Это действие ограничит доступ к видео для всех пользователей платформы. Автор получит уведомление о блокировке.
+            </div>
+            <div class="studio-modal-actions">
+                <button type="button" class="btn-studio-cancel" onclick="toggleModal('banVideoModal', false)">Отмена</button>
+                <button type="button" class="btn-studio-confirm" onclick="confirmBanVideo('{{ video.id }}')">Заблокировать</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="banUserModal" class="modal-overlay-custom" onclick="toggleModal('banUserModal', false)">
+        <div class="studio-confirm-box" onclick="event.stopPropagation()">
+            <div class="studio-icon-danger">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="#ff4e4e">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                </svg>
+            </div>
+            <div class="studio-modal-title">Заблокировать автора @{{ video.author }}?</div>
+            <div class="studio-modal-text">
+                Вы собираетесь полностью заблокировать аккаунт пользователя. Он потеряет доступ к функциям платформы, загрузке контента и комментированию.
+            </div>
+            <div class="studio-modal-actions">
+                <button type="button" class="btn-studio-cancel" onclick="toggleModal('banUserModal', false)">Отмена</button>
+                <button type="button" class="btn-studio-confirm" onclick="confirmBanUser('{{ video.author }}')">Заблокировать профиль</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="authModal" class="modal-overlay-custom">
+        <div class="studio-confirm-box">
+            <div class="studio-icon-warning">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="#f1c40f">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                </svg>
+            </div>
+            <div class="studio-modal-title">Оценивать видео могут только авторизованные пользователи</div>
+            <div class="studio-modal-text">
+                Войдите в свой аккаунт, чтобы ставить лайки, дизлайки, подписываться на каналы и оставлять комментарии.
+            </div>
+            <div class="studio-modal-actions">
+                <button type="button" class="btn-studio-cancel" onclick="toggleAuthModal(false)">Отказаться</button>
+                <a href="{{ url_for('login') }}" class="btn-studio-warn" style="text-decoration: none; display: inline-block; line-height: 1.4;">Авторизоваться</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+    // Аналитика времени удержания
+    (function() {
+        const videoId = "{{ video.id }}";
+        let logId = null;
+        let startTime = Date.now();
+        let totalWatchedSeconds = 0;
+
+        fetch('/api/log_watch_time', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ video_id: videoId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'created') {
+                logId = data.log_id;
+            }
+        });
+
+        setInterval(() => {
+            if (!document.hidden) {
+                let currentTime = Date.now();
+                totalWatchedSeconds += Math.round((currentTime - startTime) / 1000);
+                startTime = currentTime;
+            } else {
+                startTime = Date.now();
+            }
+        }, 1000);
+
+        document.addEventListener('visibilitychange', () => {
+            startTime = Date.now();
+        });
+
+        window.addEventListener('visibilitychange', function logData() {
+            if (document.visibilityState === 'hidden' && totalWatchedSeconds > 0 && logId !== null) {
+                const data = JSON.stringify({ 
+                    video_id: videoId, 
+                    log_id: logId, 
+                    seconds: totalWatchedSeconds 
+                });
+                navigator.sendBeacon('/api/log_watch_time', new Blob([data], { type: 'application/json' }));
+                totalWatchedSeconds = 0;
+            }
+        });
+    })();
+
+    // Логика управления модальными окнами
+    function toggleModal(modalId, isShow) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            if (isShow) modal.classList.add('active');
+            else modal.classList.remove('active');
+        }
+    }
+
+    // Управление выпадающим списком модерации
+    function toggleModDropdown(event) {
+        event.stopPropagation();
+        const menu = document.getElementById('mod-dropdown-menu');
+        if (menu) {
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+    }
+
+    // Функция безопасного переключения с выпадающего меню на модалку
+    function openBanModal(modalId) {
+        const menu = document.getElementById('mod-dropdown-menu');
+        if (menu) menu.style.display = 'none'; // Скрываем меню перед открытием окна
+        toggleModal(modalId, true);
+    }
+
+    // Закрытие выпадающего меню при клике по любому месту экрана
+    document.addEventListener('click', function() {
+        const menu = document.getElementById('mod-dropdown-menu');
+        if (menu) menu.style.display = 'none';
+    });
+
+    // Закрытие окон по клавише Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            toggleModal('reportModal', false);
+            toggleModal('banVideoModal', false);
+            toggleModal('banUserModal', false);
+        }
+    });
+
+    // API-обработчики отправки данных на сервер
+    function confirmReportVideo(videoId) {
+        toggleModal('reportModal', false);
+        fetch('/api/report_video', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ video_id: videoId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+        });
+    }
+
+    function confirmBanVideo(videoId) {
+        toggleModal('banVideoModal', false);
+        fetch('/api/moderation/ban_video', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ video_id: videoId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+            if (data.status === 'success') {
+                window.location.reload();
+            }
+        });
+    }
+
+    function confirmBanUser(username) {
+        toggleModal('banUserModal', false);
+        fetch('/api/moderation/ban_user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+        });
+    }
+    </script>
+    <script>
+        let recPage = 2; // 1-я страница (8 видео) уже загружена через Flask Jinja
+        let recIsLoading = false;
+        let recHasMore = true;
+        const currentVideoId = "{{ video.id }}";
+        const recContainer = document.getElementById('recommendations-container');
+        
+        // Функция для защиты от XSS анонимных авторов/названий
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'\"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        async function loadMoreRecommendations() {
+            if (recIsLoading || !recHasMore) return;
+            recIsLoading = true;
+        
+            try {
+                const response = await fetch(`/api/video/${currentVideoId}/recommendations?page=${recPage}`);
+                const data = await response.json();
+            
+                if (data.length === 0) {
+                    recHasMore = false;
+                    recIsLoading = false;
+                    return;
+                }
+            
+                data.forEach(video => {
+                    const videoCard = document.createElement('div');
+                    videoCard.className = 'rec-card'; // Используем ваш класс для карточки боковой панели
+                    videoCard.innerHTML = `
+                        <a href="${video.page_url}" class="rec-thumb">
+                            <video src="${video.video_url}#t=0.1" preload="metadata" muted></video>
+                        </a>
+                        <div class="rec-meta">
+                            <h4><a href="${video.page_url}">${escapeHTML(video.title)}</a></h4>
+                            <p class="rec-views">${escapeHTML(video.author)}</p>
+                            <p class="rec-views">${video.views} просмотров</p>
+                        </div>
+                    `;
+                    recContainer.appendChild(videoCard);
+                });
+            
+                recPage++;
+                recIsLoading = false;
+            } catch (error) {
+                console.error('Ошибка загрузки рекомендаций:', error);
+                recIsLoading = false;
+            }
+        }
+
+        // Слушатель скролла страницы (окна)
+        window.addEventListener('scroll', () => {
+            // Проверяем, доскроллил ли пользователь до низа страницы (с запасом в 150px)
+            if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 150) {
+                loadMoreRecommendations();
+            }
+        });
+
+        function toggleAuthModal(isShow) {
+            const modal = document.getElementById('authModal');
+            if (modal) {
+                if (isShow) modal.classList.add('active');
+                else modal.classList.remove('active');
+            }
+        }
+        
+        // Дополнительно: закрытие окна при клике на темную область вокруг него
+        document.getElementById('authModal').addEventListener('click', function(e) {
+            if (e.target === this) toggleAuthModal(false);
+        });
+        document.addEventListener("DOMContentLoaded", () => {
+        const playerContainer = document.getElementById("video-player-container");
+        const video = document.getElementById("main-video");
+            
+        // Элементы управления
+        const playPauseBtn = document.getElementById("play-pause-btn");
+        const muteBtn = document.getElementById("mute-btn");
+        const volumeSlider = document.getElementById("volume-slider");
+        const timeCurrent = document.getElementById("time-current");
+        const timeDuration = document.getElementById("time-duration");
+        const fullscreenBtn = document.getElementById("fullscreen-btn");
+        const settingsBtn = document.getElementById("player-settings-btn");
+        const speedMenu = document.getElementById("speed-menu");
+            
+        // Прогресс-бар
+        const timelineContainer = document.getElementById("timeline-container");
+        const currentProgress = document.getElementById("current-progress");
+        const bufferedBar = document.getElementById("buffered-bar");
+        const progressHandle = document.getElementById("progress-handle");
+            
+        // --- ЛОГИКА АВТОМАТИЧЕСКОГО СКРЫТИЯ ПЛЕЕРА ЧЕРЕЗ 3 СЕКУНДЫ ---
+        let hideControlsTimeout;
+
+        function resetControlsTimeout() {
+            playerContainer.classList.remove("hide-controls");
+            clearTimeout(hideControlsTimeout);
+        
+            if (!video.paused) {
+                hideControlsTimeout = setTimeout(() => {
+                    // Проверяем, существует ли speedMenu и открыто ли оно
+                    const isSpeedMenuOpen = speedMenu && speedMenu.classList.contains("active");
+
+                    if (!isSpeedMenuOpen) {
+                        playerContainer.classList.add("hide-controls");
+                    }
+                }, 2000);
+            }
+        }
+    
+        // Сбрасываем таймер при любых движениях и действиях внутри плеера
+        playerContainer.addEventListener("mousemove", resetControlsTimeout);
+        playerContainer.addEventListener("mousedown", resetControlsTimeout);
+        playerContainer.addEventListener("touchstart", resetControlsTimeout);
+    
+        // При паузе панель управления должна отображаться постоянно
+        video.addEventListener("pause", () => {
+            clearTimeout(hideControlsTimeout);
+            playerContainer.classList.remove("hide-controls");
+        });
+    
+        video.addEventListener("play", resetControlsTimeout);
+    
+        // Если курсор покинул плеер — очищаем таймер
+        playerContainer.addEventListener("mouseleave", () => {
+            clearTimeout(hideControlsTimeout);
+            if (!video.paused) {
+                playerContainer.classList.add("hide-controls");
+            }
+        });
+    
+        // 1. Воспроизведение / Пауза
+        function togglePlay() {
+            if (video.paused) {
+                video.play();
+            } else {
+                video.pause();
+            }
+        }
+    
+        playPauseBtn.addEventListener("click", togglePlay);
+        video.addEventListener("click", togglePlay);
+    
+        // Обновление иконки при автоматических событиях
+        video.addEventListener("play", () => playPauseBtn.classList.add("paused"));
+        video.addEventListener("pause", () => playPauseBtn.classList.remove("paused"));
+    
+        // 2. Форматирование времени (00:00)
+        function formatTime(time) {
+            const seconds = Math.floor(time % 60);
+            const minutes = Math.floor(time / 60) % 60;
+            const hours = Math.floor(time / 3600);
+            const paddedSeconds = seconds.toString().padStart(2, '0');
+            if (hours === 0) {
+                return `${minutes}:${paddedSeconds}`;
+            }
+            return `${hours}:${minutes.toString().padStart(2, '0')}:${paddedSeconds}`;
+        }
+    
+        video.addEventListener("loadedmetadata", () => {
+            timeDuration.textContent = formatTime(video.duration);
+        });
+    
+        // 3. Обновление прогресс-бара и таймера
+        video.addEventListener("timeupdate", () => {
+            const percentage = (video.currentTime / video.duration) * 100;
+            currentProgress.style.width = `${percentage}%`;
+            progressHandle.style.left = `${percentage}%`;
+            timeCurrent.textContent = formatTime(video.currentTime);
+        
+            if (video.buffered.length > 0) {
+                const bufferedEnd = video.buffered.end(video.buffered.length - 1);
+                const bufferedPercentage = (bufferedEnd / video.duration) * 100;
+                bufferedBar.style.width = `${bufferedPercentage}%`;
+            }
+        });
+    
+        function scrub(e) {
+            const rect = timelineContainer.getBoundingClientRect();
+            const scrubTime = ((e.clientX - rect.left) / rect.width) * video.duration;
+            video.currentTime = Math.max(0, Math.min(scrubTime, video.duration));
+        }
+    
+        let isDraggingTimeline = false;
+        timelineContainer.addEventListener("mousedown", (e) => {
+            isDraggingTimeline = true;
+            scrub(e);
+        });
+        document.addEventListener("mousemove", (e) => { 
+            if (isDraggingTimeline) {
+                resetControlsTimeout();
+                scrub(e);
+            }
+        });
+        document.addEventListener("mouseup", () => { isDraggingTimeline = false; });
+    
+        // 4. Управление звуком
+        volumeSlider.addEventListener("input", (e) => {
+            video.volume = e.target.value;
+            video.muted = e.target.value === "0";
+            updateVolumeIcon();
+        });
+    
+        muteBtn.addEventListener("click", () => {
+            video.muted = !video.muted;
+            updateVolumeIcon();
+        });
+    
+        function updateVolumeIcon() {
+            if (video.muted || video.volume === 0) {
+                muteBtn.classList.add("muted");
+                volumeSlider.value = 0;
+            } else {
+                muteBtn.classList.remove("muted");
+                volumeSlider.value = video.volume;
+            }
+        }
+    
+        // 5. Скорость воспроизведения (Настройки)
+        settingsBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            speedMenu.classList.toggle("active");
+        });
+    
+        document.querySelectorAll(".speed-option").forEach(button => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".speed-option").forEach(b => b.classList.remove("active"));
+                button.classList.add("active");
+                video.playbackRate = parseFloat(button.dataset.speed);
+                speedMenu.classList.remove("active");
+            });
+        });
+    
+        document.addEventListener("click", () => speedMenu.classList.remove("active"));
+    
+        // 6. Полноэкранный режим
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                playerContainer.requestFullscreen()
+                    .then(() => {
+                        playerContainer.classList.add("is-fullscreen");
+                    })
+                    .catch(err => {
+                        console.error(`Ошибка перевода в фуллскрин: ${err.message}`);
+                    });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+    
+        fullscreenBtn.addEventListener("click", toggleFullscreen);
+        video.addEventListener("dblclick", toggleFullscreen);
+    
+        document.addEventListener("fullscreenchange", () => {
+            if (!document.fullscreenElement) {
+                playerContainer.classList.remove("is-fullscreen");
+            } else {
+                playerContainer.classList.add("is-fullscreen");
+            }
+        });
+    
+        // 7. Горячие клавиши
+        document.addEventListener("keydown", (e) => {
+            const activeTagName = document.activeElement.tagName.toLowerCase();
+            if (activeTagName === "input" || activeTagName === "textarea" || activeTagName === "select") {
+                return;
+            }
+        
+            resetControlsTimeout();
+        
+            if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleFullscreen(); }
+            if (e.key.toLowerCase() === "m") { e.preventDefault(); video.muted = !video.muted; updateVolumeIcon(); }
+            if (e.key === " ") { e.preventDefault(); togglePlay(); }
+        });
+    });
+
+        // Новая логика отправки жалобы
+        document.addEventListener('DOMContentLoaded', function() {
+            const reportForm = document.getElementById('report-form');
+            if (reportForm) {
+                reportForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const videoId = '{{ video.id }}';
+                    const category = document.querySelector('input[name="category"]:checked');
+                    if (!category) {
+                        alert('Пожалуйста, выберите категорию нарушения.');
+                        return;
+                    }
+                    const additionalInfo = document.getElementById('report-extra').value.trim();
+                
+                    const payload = {
+                        video_id: videoId,
+                        category: category.value,
+                        additional_info: additionalInfo
+                    };
+                
+                    fetch('/api/report_video', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            alert('Жалоба успешно отправлена!');
+                            toggleModal('reportModal', false);
+                            reportForm.reset(); // очищаем форму
+                        } else {
+                            alert('Ошибка: ' + data.message);
+                        }
+                    })
+                    .catch(err => {
+                        alert('Произошла ошибка при отправке жалобы.');
+                        console.error(err);
+                    });
+                });
+            }
+        });
+    </script>
+    <script>
+        // Оборачиваем в кавычки, чтобы JS видел строку, а затем сравниваем с 'true'
+        window.isUserAuthenticated = ("{{ 'true' if session.get('user_id') else 'false' }}") === 'true';
+    </script>
+</body>
+</html>

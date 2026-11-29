@@ -1,0 +1,72 @@
+/* ===== ВЫПАДАЮЩЕЕ МЕНЮ "СОЗДАТЬ" ===== */
+.create-dropdown-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.create-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 230px;
+    background: var(--bg-container, #212121);
+    border: 1px solid var(--border-color, #383838);
+    border-radius: 12px;
+    z-index: 1500;
+    overflow: hidden;
+    padding: 6px 0;
+    /* animation: createMenuFade 0.15s ease-out; */
+}
+
+.create-dropdown-menu.show {
+    display: block;
+}
+
+@keyframes createMenuFade {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.create-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 18px;
+    background: none;
+    border: none;
+    text-align: left;
+    color: var(--text-main, #ffffff);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    box-sizing: border-box;
+    /* transition: background 0.15s; */
+}
+
+.create-dropdown-item:hover {
+    background-color: var(--btn-create-hover, #3f3f3f);
+}
+
+.create-dropdown-item svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    flex-shrink: 0;
+    /* transition: fill 0.15s; */
+}
+
+.create-dropdown-item:hover svg {
+    fill: #ff0000;
+}
+
+/* Светлая тема */
+body.light-theme .create-dropdown-item svg {
+    fill: #0f0f0f;
+}
+body.light-theme .create-dropdown-item:hover svg {
+    fill: #ff0000;
+}

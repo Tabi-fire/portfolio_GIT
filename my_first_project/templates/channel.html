@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Канал @{{ username }} - Vitube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="logo"><a href="{{ url_for('index') }}">Vitube</a></div>
+        <form action="{{ url_for('index') }}" method="GET" class="search-form">
+            <input type="text" name="q" placeholder="Поиск">
+            <button type="submit" title="Поиск">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            </button>
+        </form>
+        <div class="header-right">
+            <a href="{{ url_for('studio_dashboard', upload=1) }}" class="btn-create"><span style="font-size: 18px; font-weight: bold;">+</span> Создать</a>
+                <div class="profile-container">
+                    <button class="profile-circle-btn" onclick="toggleDropdown(event)">
+                        {% if current_user_avatar %}
+                            <img src="{{ current_user_avatar }}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                        {% else %}
+                            <span>{{ current_username[0] | upper if current_username else 'U' }}</span>
+                        {% endif %}
+                    </button>
+            
+                    <div id="profile-dropdown" class="dropdown-menu">
+                        {% if session.get('user_id') %}
+                            <div class="user-name-title">@{{ session['username'] }}</div>
+                            <a href="{{ url_for('channel_page', username=session['username']) }}">
+                                <svg viewBox="0 0 24 24" width="18" height="18">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                                </svg>
+                                Мой канал
+                            </a>
+                            <a href="{{ url_for('studio_dashboard') }}">
+                                <svg viewBox="0 0 24 24" width="18" height="18">
+                                    <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                                </svg>
+                                Творческая студия
+                            </a>
+                            <a href="{{ url_for('account_page') }}">
+                                <svg viewBox="0 0 24 24" width="18" height="18">
+                                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                                </svg>
+                                Аккаунт
+                            </a>
+                            <a href="{{ url_for('logout') }}" style="color: #ff4e4e;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="#ff4e4e">
+                                    <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                                </svg>
+                                Выйти
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('login') }}">
+                                <svg viewBox="0 0 24 24" width="18" height="18">
+                                    <path d="M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z"/>
+                                </svg>
+                                Войти
+                            </a>
+                            <a href="{{ url_for('register') }}">
+                                <svg viewBox="0 0 24 24" width="18" height="18">
+                                    <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                                Регистрация
+                            </a>
+                        {% endif %}
+                        <button onclick="toggleTheme(event)" id="theme-toggle-btn">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M9 2c-1.05 0-2.05.16-3 .46 4.06 1.27 7 5.06 7 9.54 0 4.48-2.94 8.27-7 9.54.95.3 1.95.46 3 .46 5.52 0 10-4.48 10-10S14.52 2 9 2z"/>
+                            </svg>
+                            <span id="theme-text">Темная тема</span>
+                        </button>
+                    </div>
+                </div>
+                </div>
+    </header>
+
+    <!-- Контейнер-обертка для разделения меню и контента -->
+    <div style="display: flex; min-height: calc(100vh - 60px); background-color: var(--bg-main, #0f0f0f); color: var(--text-main, #ffffff); font-family: sans-serif;">
+        
+        <aside class="sidebar-left">
+            <ul class="sidebar-menu">
+                <li class="{{ 'active' if request.endpoint == 'index' and not request.args.get('q') }}">
+                    <a href="{{ url_for('index') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Главная
+                    </a>
+                </li>
+
+                {% if session.get('user_id') %}
+                <li class="{{ 'active' if request.endpoint == 'history_page' }}">
+                    <a href="{{ url_for('history_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-.5-13v4.08l3.19 1.91.52-.87-2.71-1.62V7h-1z"/>
+                        </svg>
+                        История
+                    </a>
+                </li>
+                <li class="{{ 'active' if request.endpoint == 'liked_page' }}">
+                    <a href="{{ url_for('liked_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        Понравившиеся
+                    </a>
+                </li>
+                {% endif %}
+
+                <li>
+                    <a href="{{ url_for('updates_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                        Обновления
+                    </a>
+                </li>
+
+                {% if not session.get('user_id') %}
+                <li style="list-style: none; margin-top: 12px; font-size: 14px; color: var(--text-sub, #888); padding: 0 16px; line-height: 1.5;">
+                    Доступ к дополнительным функциям открывается через 
+                    <a href="{{ url_for('login') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Вход</a> 
+                    или 
+                    <a href="{{ url_for('register') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Регистрацию</a>.
+                </li>
+                {% endif %}
+            </ul>
+        </aside>
+    
+        <!-- Основной контент канала (сохраняем структуру из image_e50c6a.png) -->
+        <div style="flex: 1; padding: 24px 40px; box-sizing: border-box;">
+            
+            <!-- Информация о канале (без изменений) -->
+            <!-- Информация о канале -->
+            <div class="channel-header" style="display: flex; align-items: flex-start; gap: 24px; margin-bottom: 24px;">
+                <div class="channel-avatar" style="width: 100px; height: 100px; border-radius: 50%; overflow: hidden; background-color: #3ea6ff; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: bold; color: #fff; flex-shrink: 0;">
+                    {% if channel_user_avatar %}
+                        <img src="{{ channel_user_avatar }}" alt="{{ username }}" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% else %}
+                        <span>{{ username[0] | upper }}</span>
+                    {% endif %}
+                </div>
+                <div class="channel-info" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+                    <h1 style="margin: 0; font-size: 26px;">{{ username }}</h1>
+                    <p style="margin: 0; color: #aaa; font-size: 14px;">
+                        <span id="sub-count-text">{{ stats.sub_count }}</span> подписчиков • {{ stats.total_videos }} видео
+                    </p>
+                    {% if session.get('username') and session.get('username') != username %}
+                        <button id="subscribe-btn" data-author="{{ username }}" class="btn-sub {% if is_subscribed %}subscribed{% endif %}" style="margin-top: 6px; padding: 10px 20px; border-radius: 20px; font-weight: 600; border: none; cursor: pointer; font-size: 14px;">
+                            {% if is_subscribed %}Вы подписаны{% else %}Подписаться{% endif %}
+                        </button>
+                    {% elif not session.get('username') %}
+                        <a href="{{ url_for('login') }}" class="btn-sub" style="margin-top: 6px; padding: 10px 20px; border-radius: 20px; font-weight: 600; text-decoration: none; font-size: 14px; display: inline-block;">Подписаться</a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Вкладки -->
+            <!-- ... всё до вкладок остаётся без изменений ... -->
+        
+            <!-- Вкладки -->
+            <div class="channel-tabs">
+                <button class="channel-tab active" data-tab="videos">Видео</button>
+                <button class="channel-tab">Трансляции (В РАЗРАБОТКЕ)</button>
+                <button class="channel-tab">Шорты (В РАЗРАБОТКЕ)</button>
+                <button class="channel-tab" data-tab="community">Сообщество</button>
+                <button class="channel-tab">О канале (В РАЗРАБОТКЕ)</button>
+            </div>
+        
+            <!-- Вкладка Видео -->
+            <div id="tab-videos" class="tab-content active">
+                <!-- Кнопки сортировки -->
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <a href="?sort=newest" class="sort-tab {% if current_sort == 'newest' %}active-tab{% endif %}" style="padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: bold; text-decoration: none; background-color: {% if current_sort == 'newest' %}var(--text-main){% else %}var(--bg-card){% endif %}; color: {% if current_sort == 'newest' %}var(--bg-main){% else %}var(--text-main){% endif %};">
+                        Сначала новые
+                    </a>
+                    <a href="?sort=oldest" class="sort-tab {% if current_sort == 'oldest' %}active-tab{% endif %}" style="padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: bold; text-decoration: none; background-color: {% if current_sort == 'oldest' %}var(--text-main){% else %}var(--bg-card){% endif %}; color: {% if current_sort == 'oldest' %}var(--bg-main){% else %}var(--text-main){% endif %};">
+                        Сначала старые
+                    </a>
+                    <a href="?sort=popular" class="sort-tab {% if current_sort == 'popular' %}active-tab{% endif %}" style="padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: bold; text-decoration: none; background-color: {% if current_sort == 'popular' %}var(--text-main){% else %}var(--bg-card){% endif %}; color: {% if current_sort == 'popular' %}var(--bg-main){% else %}var(--text-main){% endif %};">
+                        По популярности
+                    </a>
+                </div>
+            
+                <!-- Фильтр поиска -->
+                <div class="video-search-filter">
+                    <input type="text" id="video-search-input" placeholder="Поиск по видео...">
+                    <button onclick="filterVideos()">Найти</button>
+                </div>
+            
+                <!-- Сетка видео -->
+                <div id="video-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 20px;">
+                    {% for video in videos %}
+                    <div class="video-card-thumb" data-title="{{ video.title.lower() }}">
+                        <a href="{{ url_for('video_page', video_id=video.id) }}" class="thumbnail-link">
+                            <video src="{{ url_for('serve_video', video_id=video.id, filename=video.filename) }}#t=0.1" preload="metadata"></video>
+                        </a>
+                        <div class="video-meta-info">
+                            <div class="video-text-details">
+                                <h3 style="margin: 0 0 4px 0; line-height: 1.3;">
+                                    <a href="{{ url_for('video_page', video_id=video.id) }}" style="color: var(--text-main); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                        {{ video.title }}
+                                    </a>
+                                </h3>
+                                <p class="video-stats" style="margin: 0; font-size: 16px; color: var(--text-sub);">
+                                    {{ video.views }} просмотров
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p style="grid-column: 1 / -1; text-align: center; color: var(--text-sub);">Видео не найдены.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        
+            <!-- Вкладка Сообщество -->
+            <div id="tab-community" class="tab-content">
+                {% if session.get('username') == username %}
+                <div class="community-form">
+                    <textarea id="post-text" placeholder="Что у вас нового? Поделитесь мыслями с подписчиками..."></textarea>
+                    <button onclick="createPost()">Опубликовать</button>
+                </div>
+                {% endif %}
+                <div id="community-posts">
+                    <p style="color: var(--text-sub);">Загрузка постов...</p>
+                </div>
+            </div>
+        
+            <!-- Дублирующая сетка УДАЛЕНА -->
+        
+        </div>
+    </div>
+    
+    <!-- Дальше идёт script и закрывающие теги -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const subBtn = document.getElementById('subscribe-btn');
+            const subCountElem = document.getElementById('sub-count-text');
+        
+            if (subBtn) {
+                subBtn.addEventListener('click', async () => {
+                    const author = subBtn.dataset.author;
+                
+                    try {
+                        const response = await fetch('/subscribe', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ author: author })
+                        });
+                    
+                        const data = await response.json();
+                    
+                        if (response.ok && data.success) {
+                            if (data.is_subscribed) {
+                                subBtn.classList.add('subscribed');
+                                subBtn.textContent = 'Вы подписаны';
+                            } else {
+                                subBtn.classList.remove('subscribed');
+                                subBtn.textContent = 'Подписаться';
+                            }
+
+                            // Обновляем счетчик подписчиков на лету, если бэкенд возвращает новое значение
+                            if (data.sub_count !== undefined && subCountElem) {
+                                subCountElem.textContent = data.sub_count;
+                            }
+                        } else if (data.redirect) {
+                            window.location.href = data.redirect;
+                        } else {
+                            alert(data.error || 'Ошибка при обработке подписки');
+                        }
+                    } catch (err) {
+                        console.error('Ошибка запроса подписки:', err);
+                    }
+                });
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('video-search-input');
+            if (searchInput) {
+                searchInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        filterVideos();
+                    }
+                });
+            }
+        });
+
+        // ======== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ========
+        document.querySelectorAll('.channel-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.channel-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                const tabName = this.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                document.getElementById('tab-' + tabName).classList.add('active');
+                if (tabName === 'community') loadCommunityPosts();
+            });
+        });
+
+        // ======== ФИЛЬТР ВИДЕО ========
+        function filterVideos() {
+            const input = document.getElementById('video-search-input');
+            if (!input) return;
+
+            const filter = input.value.trim().toLowerCase();
+            const cards = document.querySelectorAll('#video-grid .video-card-thumb');
+
+            cards.forEach(card => {
+                const title = card.getAttribute('data-title') || '';
+                if (title.includes(filter)) {
+                    card.style.display = '';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // ======== ЗАГРУЗКА ПОСТОВ ========
+        async function loadCommunityPosts() {
+            const container = document.getElementById('community-posts');
+            const username = '{{ username }}';
+            try {
+                const response = await fetch(`/api/community/posts/${username}`);
+                const posts = await response.json();
+                if (posts.length === 0) {
+                    container.innerHTML = `<p style="color: var(--text-sub);">Пока нет постов...</p>`;
+                    return;
+                }
+                container.innerHTML = posts.map(post => renderPost(post)).join('');
+                // Обработчики лайков и удаления
+                document.querySelectorAll('.post-like-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        likePost(parseInt(this.dataset.postId));
+                    });
+                });
+                document.querySelectorAll('.post-delete-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        if (confirm('Удалить этот пост?')) deletePost(parseInt(this.dataset.postId));
+                    });
+                });
+            } catch (error) {
+                console.error('Ошибка загрузки постов:', error);
+                container.innerHTML = `<p style="color: #ff4e4e;">Не удалось загрузить посты.</p>`;
+            }
+        }
+
+        function renderPost(post) {
+            const isAuthor = '{{ session.get("username") }}' === post.author;
+            const date = new Date(post.timestamp);
+            const formattedDate = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) + ' в ' + date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            return `
+                <div class="community-post" data-post-id="${post.id}">
+                    <div class="community-post-header">
+                        <span class="community-post-author">${escapeHtml(post.author)}</span>
+                        <span class="community-post-date">${formattedDate}</span>
+                    </div>
+                    <div class="community-post-text">${escapeHtml(post.text)}</div>
+                    <div class="community-post-actions">
+                        <button class="post-like-btn" data-post-id="${post.id}">
+                            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                            <span class="post-like-count">${post.likes}</span>
+                        </button>
+                        ${isAuthor ? `<button class="post-delete-btn" data-post-id="${post.id}">Удалить</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        // ======== СОЗДАНИЕ ПОСТА ========
+        async function createPost() {
+            const textarea = document.getElementById('post-text');
+            const text = textarea.value.trim();
+            if (!text) {
+                alert('Введите текст поста');
+                return;
+            }
+            try {
+                const response = await fetch('/api/community/post', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    textarea.value = '';
+                    loadCommunityPosts();
+                } else {
+                    alert(data.message || 'Ошибка при публикации');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Не удалось опубликовать пост');
+            }
+        }
+
+        // ======== ЛАЙК ПОСТА ========
+        async function likePost(postId) {
+            try {
+                const response = await fetch(`/api/community/like/${postId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    const btn = document.querySelector(`.post-like-btn[data-post-id="${postId}"]`);
+                    if (btn) {
+                        const countSpan = btn.querySelector('.post-like-count');
+                        countSpan.textContent = data.likes;
+                        btn.classList.toggle('liked', data.action === 'liked');
+                    }
+                } else {
+                    alert(data.message || 'Ошибка');
+                }
+            } catch (error) {
+                console.error('Ошибка лайка:', error);
+            }
+        }
+
+        // ======== УДАЛЕНИЕ ПОСТА ========
+        async function deletePost(postId) {
+            try {
+                const response = await fetch(`/api/community/delete/${postId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    loadCommunityPosts();
+                } else {
+                    alert(data.message || 'Ошибка удаления');
+                }
+            } catch (error) {
+                console.error('Ошибка удаления:', error);
+                alert('Не удалось удалить пост');
+            }
+        }
+    </script>
+</body>
+</html>

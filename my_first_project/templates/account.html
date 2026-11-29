@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Настройки аккаунта - Vitube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .account-container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: var(--bg-container, #212121);
+            padding: 30px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color, #383838);
+            color: var(--text-main, #fff);
+        }
+        /* Область аватара */
+        .avatar-section {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color, #383838);
+        }
+        .avatar-preview-box {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: #3ea6ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #0f0f0f;
+            margin-bottom: 15px;
+        }
+        .avatar-preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .btn-change-avatar {
+            background-color: var(--bg-box, #2f2f2f);
+            color: var(--text-main, #fff);
+            border: 1px solid var(--border-color, #3ea6ff);
+            padding: 8px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .btn-change-avatar:hover {
+            background-color: #3ea6ff;
+            color: #0f0f0f;
+        }
+        /* Модальное окно */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-box {
+            background: var(--bg-container, #212121);
+            border: 1px solid var(--border-color, #383838);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 420px;
+            padding: 25px;
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.25s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+        .file-select-area {
+            border: 2px dashed var(--border-color, #444);
+            border-radius: 8px;
+            padding: 20px;
+            cursor: pointer;
+            margin: 20px 0;
+            background: rgba(255,255,255,0.02);
+        }
+        .file-select-area:hover {
+            border-color: #ff0000;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .btn-modal {
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        /* Стили для новых кастомных модальных окон на странице аккаунта */
+        .modal-overlay-custom {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .modal-overlay-custom.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Окно правил */
+        .rules-modal-box {
+            background: var(--bg-container, #212121);
+            border: 1px solid var(--border-color, #383838);
+            width: 550px;
+            max-height: 80vh;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: translateY(20px);
+            transition: transform 0.2s ease;
+        }
+        .modal-overlay-custom.active .rules-modal-box {
+            transform: translateY(0);
+        }
+        .rules-modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .rules-modal-header h3 { margin: 0; color: var(--text-main); font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        .rules-modal-close {
+            background: none; border: none; color: var(--text-sub); font-size: 24px; cursor: pointer;
+        }
+        .rules-modal-body {
+            padding: 20px; overflow-y: auto; color: var(--text-sub); font-size: 14px; line-height: 1.5;
+        }
+        .rules-modal-body h4 { color: #3ea6ff; margin: 15px 0 5px 0; }
+        .rules-modal-body ul { padding-left: 20px; margin: 5px 0; }
+
+        /* Студийное окно удаления аккаунта (по вашему скриншоту) */
+        .delete-studio-box {
+            background: #212121;
+            border: 1px solid #333;
+            border-radius: 12px;
+            width: 440px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            transform: scale(0.9);
+            transition: transform 0.2s ease;
+        }
+        .modal-overlay-custom.active .delete-studio-box {
+            transform: scale(1);
+        }
+        .btn-modal-cancel { background: #333; color: #fff; }
+        .btn-modal-cancel:hover { background: #444; }
+
+        .btn-modal-submit { background: #ff0000; color: #fff; }
+        .btn-modal-submit:hover { background: #990000; }
+        .studio-icon-warning { font-size: 44px; color: #f1c40f; margin-bottom: 12px; }
+        .studio-modal-title { color: #fff; font-size: 19px; font-weight: bold; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .studio-modal-text { color: #aaa; font-size: 13.5px; line-height: 1.5; margin-bottom: 25px; padding: 0 10px; }
+        .studio-modal-actions { display: flex; justify-content: center; gap: 12px; }
+        .btn-studio-cancel { background: #2b2b2b; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-studio-confirm { background: #ff4e4e; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+        /* Стили для иконок в заголовках */
+        .section-icon {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+        }
+        .section-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo"><a href="{{ url_for('index') }}">Vitube</a></div>
+        <form action="{{ url_for('index') }}" method="GET" class="search-form">
+            <input type="text" name="q" placeholder="Поиск" value="{{ request.args.get('q', '') }}">
+            <button type="submit" title="Поиск">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            </button>
+        </form>
+        <div class="header-right">
+            <a href="{{ url_for('studio_dashboard', upload=1) }}" class="btn-create"><span style="font-size: 18px; font-weight: bold;">+</span> Создать</a>
+            
+            <div class="profile-container">
+                <button class="profile-circle-btn" onclick="toggleDropdown(event)">
+                    {% if current_user_avatar %}
+                        <img src="{{ current_user_avatar }}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <span>{{ current_username[0] | upper if current_username else 'U' }}</span>
+                    {% endif %}
+                </button>
+                
+                <div id="profile-dropdown" class="dropdown-menu">
+                    {% if session.get('user_id') %}
+                        <div class="user-name-title">@{{ session['username'] }}</div>
+                        <a href="{{ url_for('channel_page', username=session['username']) }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                            </svg>
+                            Мой канал
+                        </a>
+                        <a href="{{ url_for('studio_dashboard') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                            </svg>
+                            Творческая студия
+                        </a>
+                        <a href="{{ url_for('account_page') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                            </svg>
+                            Аккаунт
+                        </a>
+                        <a href="{{ url_for('logout') }}" style="color: #ff4e4e;">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="#ff4e4e">
+                                <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                            </svg>
+                            Выйти
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M11 7L9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z"/>
+                            </svg>
+                            Войти
+                        </a>
+                        <a href="{{ url_for('register') }}">
+                            <svg viewBox="0 0 24 24" width="18" height="18">
+                                <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            </svg>
+                            Регистрация
+                        </a>
+                    {% endif %}
+                    <button onclick="toggleTheme(event)" id="theme-toggle-btn">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path d="M9 2c-1.05 0-2.05.16-3 .46 4.06 1.27 7 5.06 7 9.54 0 4.48-2.94 8.27-7 9.54.95.3 1.95.46 3 .46 5.52 0 10-4.48 10-10S14.52 2 9 2z"/>
+                        </svg>
+                        <span id="theme-text">Темная тема</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar-left">
+            <ul class="sidebar-menu">
+                <li class="{{ 'active' if request.endpoint == 'index' and not request.args.get('q') }}">
+                    <a href="{{ url_for('index') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Главная
+                    </a>
+                </li>
+
+                {% if session.get('user_id') %}
+                <li class="{{ 'active' if request.endpoint == 'history_page' }}">
+                    <a href="{{ url_for('history_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-.5-13v4.08l3.19 1.91.52-.87-2.71-1.62V7h-1z"/>
+                        </svg>
+                        История
+                    </a>
+                </li>
+                <li class="{{ 'active' if request.endpoint == 'liked_page' }}">
+                    <a href="{{ url_for('liked_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        Понравившиеся
+                    </a>
+                </li>
+                {% endif %}
+
+                <li>
+                    <a href="{{ url_for('updates_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                        Обновления
+                    </a>
+                </li>
+
+                {% if not session.get('user_id') %}
+                <li style="list-style: none; margin-top: 12px; font-size: 14px; color: var(--text-sub, #888); padding: 0 16px; line-height: 1.5;">
+                    Доступ к дополнительным функциям открывается через 
+                    <a href="{{ url_for('login') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Вход</a> 
+                    или 
+                    <a href="{{ url_for('register') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Регистрацию</a>.
+                </li>
+                {% endif %}
+            </ul>
+        </aside>
+
+        <main style="flex: 1; padding: 40px; color: var(--text-main);">
+            <div style="max-width: 400px; background: var(--bg-container); padding: 30px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <h2 style="margin-top: 0; margin-bottom: 24px; display: flex; align-items: center; gap: 12px;">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                    </svg>
+                    Настройки аккаунта
+                </h2>
+                <div class="avatar-section">
+                    <div class="avatar-preview-box" id="current-avatar-box">
+                        {% if user and user['avatar'] %}
+                            <img src="{{ url_for('static', filename='avatars/' + user['avatar']) }}" id="current-avatar-img" alt="Аватар">
+                        {% else %}
+                            <span id="current-avatar-letter">{{ session['username'][0].upper() }}</span>
+                        {% endif %}
+                    </div>
+                    <button class="btn-change-avatar" onclick="openAvatarModal()">Изменить</button>
+                </div>
+                <form method="POST" action="{{ url_for('account_page') }}" style="margin-bottom: 40px;">
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Имя аккаунта (логин)</label>
+                        <input type="text" name="username" value="{{ session['username'] }}" required autocomplete="off"
+                               style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+                    <!-- НОВОЕ ПОЛЕ EMAIL -->
+                    <div style="margin-bottom: 15px;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <label style="color: var(--text-sub); font-size: 14px;">Email (необязательно) - В РАЗРАБОТКЕ</label>
+                            <button type="button" onclick="toggleModal('emailInfoModal', true)" 
+                                    style="background: none; border: none; cursor: pointer; padding: 0; display: inline-flex; align-items: center; color: var(--text-sub); transition: color 0.2s;">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <input type="email" name="email" placeholder="example@mail.com"
+                               value="{{ user.email if user and user.email else '' }}"
+                               style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+                    <button type="submit" class="btn-create" style="background-color: #3ea6ff; color: #000; font-weight: bold; padding: 10px 20px;">
+                        Сохранить изменения
+                    </button>
+                </form>
+
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 30px 0;">
+
+                <h3 style="margin-top: 0; margin-bottom: 20px; color: var(--text-main); display: flex; align-items: center; gap: 10px;">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                    </svg>
+                    Изменение пароля
+                </h3>
+                <form method="POST" action="{{ url_for('change_password') }}" style="margin-bottom: 40px;">
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Текущий пароль</label>
+                        <input type="password" name="current_password" required
+                               style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Новый пароль</label>
+                        <input type="password" name="new_password" required minlength="6"
+                               style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Подтвердите новый пароль</label>
+                        <input type="password" name="confirm_password" required minlength="6"
+                               style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+                    <button type="submit" class="btn-create" style="background-color: #3ea6ff; color: #000; font-weight: bold; padding: 10px 20px;">
+                        Обновить пароль
+                    </button>
+                </form>
+
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 30px 0;">
+
+                <div style="margin-bottom: 30px; padding: 15px; background: rgba(62, 166, 255, 0.05); border-radius: 8px; border: 1px solid rgba(62, 166, 255, 0.2); display: flex; align-items: center; justify-content: space-between;">
+                    <span style="color: var(--text-sub); font-size: 14px; display: flex; align-items: center; gap: 8px;">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                        </svg>
+                        Ознакомьтесь с условиями использования и сообщества:
+                    </span>
+                    <button type="button" onclick="toggleModal('rulesModal', true)" style="background: none; border: none; color: #3ea6ff; font-weight: bold; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                        </svg>
+                        Правила Vitube →
+                    </button>
+                </div>
+
+                <div style="background: rgba(255, 78, 78, 0.05); border: 1px solid #ff4e4e; padding: 20px; border-radius: 8px;">
+                    <h3 style="color: #ff4e4e; margin-top: 0; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="#ff4e4e">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        Опасная зона
+                    </h3>
+                    <p style="color: var(--text-sub); font-size: 14px; margin-bottom: 16px; line-height: 1.5;">
+                        Удаление аккаунта приведет к безвозвратному удалению всех ваших видеороликов, комментариев и лайков.
+                    </p>
+                    <button type="button" onclick="toggleModal('deleteModal', true)" style="background-color: #ff4e4e; color: #fff; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                        </svg>
+                        Удалить аккаунт
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="rulesModal" class="modal-overlay-custom" onclick="toggleModal('rulesModal', false)">
+        <div class="rules-modal-box" onclick="event.stopPropagation()">
+            <div class="rules-modal-header">
+                <h3>
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                        <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                    </svg>
+                    Правила сообщества Vitube
+                </h3>
+                <button class="rules-modal-close" onclick="toggleModal('rulesModal', false)">&times;</button>
+            </div>
+            <div class="rules-modal-body">
+                <h4>1. Общие положения</h4>
+                <ol>
+                    <li>Используя платформу Vitube, вы обязуетесь соблюдать данный свод правил. Настоящие правила созданы для обеспечения комфортной, безопасной и вдохновляющей среды для всех авторов и зрителей.</li>
+                    <li>Администрация оставляет за собой право вносить изменения в правила. Продолжение использования платформы означает согласие с обновленными условиями.</li>
+                </ol>
+                
+                <h4>2. Контент и авторские права</h4>
+                <ol>
+                    <li><strong>Авторское право:</strong> Публикуйте только тот видеоконтент и материалы, на которые у вас есть права или разрешение правообладателя. Использование чужих аудио- и видеоматериалов без разрешения запрещено.</li>
+                    <li><strong>Запрещенный контент:</strong> Строго запрещены материалы, содержащие призывы к насилию, экстремизму, розни, порнографию, а также дискриминацию по любому признаку.</li>
+                    <li><strong>Опасный контент:</strong> Запрещена публикация вредоносного ПО, фишинговых ссылок и контента, способного причинить вред здоровью или имуществу.</li>
+                    <li><strong>Интеллектуальная собственность:</strong> Запрещена несанкционированная загрузка полнометражных фильмов, телешоу или платных курсов.</li>
+                </ol>
+
+                <h4>3. Поведение сообщества и комментарии</h4>
+                <ol>
+                    <li>Уважайте других пользователей, авторов и модераторов платформы.</li>
+                    <li>Запрещены оскорбления, травля (буллинг), угрозы, спам, навязчивая реклама и дезинформация в комментариях.</li>
+                    <li><strong>Исключение (Возрастной ценз):</strong> Вышеперечисленные нарушения (оскорбления, ненормативная лексика и жесткие дискуссии) официально могут быть проигнорированы модерацией, если автор видеоролика предварительно установил для видео возрастное ограничение 18+.</li>
+                    <li>Запрещена искусственная накрутка просмотров, лайков, подписчиков или комментариев с использованием ботов и стороннего ПО.</li>
+                </ol>
+
+                <h4>4. Безопасность и защита аккаунта</h4>
+                <ol>
+                    <li>Пользователь несет полную ответственность за сохранность своих учетных данных и паролей.</li>
+                    <li>Запрещено передавать доступ к своему аккаунту третьим лицам или использовать чужие учетные записи.</li>
+                    <li>Попытки взлома, обхода защиты платформы или использования уязвимостей сервиса приведут к немедленной блокировке.</li>
+                </ol>
+
+                <h4>5. Конфиденциальность и персональные данные</h4>
+                <ol>
+                    <li>Запрещена публикация личных данных третьих лиц (доксинг) без их письменного согласия (включая адреса, телефоны, паспортные данные и приватные фото).</li>
+                    <li>Запрещена скрытая съемка и публикация материалов, нарушающих неприкосновенность частной жизни.</li>
+                </ol>
+
+                <h4>6. Модерация и Санкции</h4>
+                <ol>
+                    <li>В случае нарушения правил администрация и модераторы Vitube оставляют за собой право скрывать/удалять видеоролики, заблокировать доступ к аккаунту временно или на постоянной основе без предварительного уведомления.</li>
+                    <li>Пользователи имеют право обжаловать блокировку через форму обратной связи в течение 14 дней с момента применения санкций.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteModal" class="modal-overlay-custom" onclick="toggleModal('deleteModal', false)">
+        <div class="delete-studio-box" onclick="event.stopPropagation()">
+            <div class="studio-icon-warning">
+                <svg viewBox="0 0 24 24" width="44" height="44" fill="#f1c40f">
+                    <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                </svg>
+            </div>
+            <div class="studio-modal-title">Удалить аккаунт навсегда?</div>
+            <div class="studio-modal-text">
+                Вы собираетесь безвозвратно удалить свой профиль на Vitube. Это действие нельзя будет отменить, а все связанные видеоролики, комментарии, лайки и просмотры исчезнут.
+            </div>
+            <div class="studio-modal-actions">
+                <button type="button" class="btn-studio-cancel" onclick="toggleModal('deleteModal', false)">Отмена</button>
+                <form method="POST" action="{{ url_for('delete_account') }}" style="display: inline;">
+                    <button type="submit" class="btn-studio-confirm">Удалить навсегда</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- ВСПЛЫВАЮЩЕЕ ОКНО СМЕНЫ АВАТАРА -->
+    <div id="avatar-modal-overlay" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="margin-top:0;">Выбор нового аватара</h3>
+            
+            <form id="avatar-form">
+                <label for="avatar-input" class="file-select-area" style="display: block;">
+                    <div id="modal-preview-box" style="width: 80px; height: 80px; border-radius: 50%; overflow: hidden; margin: 0 auto 10px auto; background: #3ea6ff; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: #0f0f0f;">
+                        📷
+                    </div>
+                    <span id="file-label-text" style="font-size: 13px; color: #aaa;">Нажмите, чтобы выбрать изображение</span>
+                    <input type="file" id="avatar-input" name="avatar" accept="image/*" style="display: none;" onchange="previewSelectedAvatar(event)">
+                </label>
+            
+                <div id="avatar-error" style="color: #ff4e4e; font-size: 13px; display: none; margin-bottom: 10px;"></div>
+            
+                <div class="modal-actions">
+                    <button type="button" class="btn-modal btn-modal-cancel" onclick="closeAvatarModal()">Отмена</button>
+                    <button type="submit" class="btn-modal btn-modal-submit" id="upload-avatar-btn">Загрузить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="emailInfoModal" class="modal-overlay-custom" onclick="toggleModal('emailInfoModal', false)">
+        <div class="rules-modal-box" onclick="event.stopPropagation()" style="max-width: 480px;">
+            <div class="rules-modal-header">
+                <h3 style="display: flex; align-items: center; gap: 10px;">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+                    </svg>
+                    Зачем указывать email?
+                </h3>
+                <button class="rules-modal-close" onclick="toggleModal('emailInfoModal', false)">&times;</button>
+            </div>
+            <div class="rules-modal-body" style="padding: 20px; line-height: 1.6;">
+                <p><strong>Указав email, вы получите:</strong></p>
+                <ul style="margin-bottom: 15px;">
+                    <li>Уведомления о новых видео и обновлениях на каналах, на которые вы подписаны.</li>
+                    <li>Информацию о важных событиях платформы (изменения в политике, новые функции).</li>
+                    <li>Возможность восстановления пароля в случае утери доступа к аккаунту.</li>
+                    <li>Доступ к эксклюзивным функциям и ранним тестированиям.</li>
+                </ul>
+                <p style="color: var(--text-sub); font-size: 13px; margin-top: 10px;">
+                    Мы не передаём ваш email третьим лицам и используем его только для связи с вами.
+                </p>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Универсальная функция открытия и закрытия окон
+        function toggleModal(modalId, isShow) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                if (isShow) modal.classList.add('active');
+                else modal.classList.remove('active');
+            }
+        }
+
+        // Закрытие окон по клавише Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                toggleModal('rulesModal', false);
+                toggleModal('deleteModal', false);
+            }
+        });
+    </script>
+    <script>
+        function openAvatarModal() {
+            document.getElementById('avatar-modal-overlay').classList.add('active');
+        }
+
+        function closeAvatarModal() {
+            document.getElementById('avatar-modal-overlay').classList.remove('active');
+            // Сброс формы и предпросмотра
+            document.getElementById('avatar-form').reset();
+            document.getElementById('modal-preview-box').innerHTML = '📷';
+            document.getElementById('file-label-text').innerText = 'Нажмите, чтобы выбрать изображение';
+            document.getElementById('avatar-error').style.display = 'none';
+        }
+
+        // Закрытие при клике на затемненный фон
+        document.getElementById('avatar-modal-overlay').addEventListener('click', function(e) {
+            if (e.target === this) closeAvatarModal();
+        });
+
+        // Предпросмотр изображения перед отправкой
+        function previewSelectedAvatar(event) {
+            const file = event.target.files[0];
+            const previewBox = document.getElementById('modal-preview-box');
+            const labelText = document.getElementById('file-label-text');
+            const errorDiv = document.getElementById('avatar-error');
+
+            errorDiv.style.display = 'none';
+
+            if (file) {
+                if (!file.type.startsWith('image/')) {
+                    errorDiv.innerText = 'Пожалуйста, выберите файл изображения!';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewBox.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                };
+                reader.readAsDataURL(file);
+                labelText.innerText = file.name;
+            }
+        }
+
+        // Отправка формы аватара через AJAX (fetch)
+        document.getElementById('avatar-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const fileInput = document.getElementById('avatar-input');
+            const errorDiv = document.getElementById('avatar-error');
+            const submitBtn = document.getElementById('upload-avatar-btn');
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                errorDiv.innerText = 'Выберите файл аватара!';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('avatar', fileInput.files[0]);
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Загрузка...';
+
+            fetch('/account/upload-avatar', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Загрузить';
+
+                if (data.status === 'success') {
+                    // Обновляем аватарку на странице без перезагрузки
+                    const avatarBox = document.getElementById('current-avatar-box');
+                    avatarBox.innerHTML = `<img src="${data.avatar_url}?t=${new Date().getTime()}" alt="Аватар">`;
+                    closeAvatarModal();
+                } else {
+                    errorDiv.innerText = data.message || 'Ошибка загрузки';
+                    errorDiv.style.display = 'block';
+                }
+            })
+            .catch(err => {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Загрузить';
+                errorDiv.innerText = 'Произошла ошибка сети.';
+                errorDiv.style.display = 'block';
+            });
+        });
+    </script>
+</body>
+</html>

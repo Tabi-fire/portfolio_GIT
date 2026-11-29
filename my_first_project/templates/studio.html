@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Творческая студия - Vitube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}">
+    <style>
+        .studio-layout { 
+        display: flex; 
+        min-height: calc(100vh - 61px); 
+        overflow: hidden; 
+        }
+        .studio-sidebar { 
+            width: 240px; 
+            flex-shrink: 0; 
+            background-color: var(--bg-container); 
+            border-right: none; 
+            display: flex;
+            flex-direction: column;
+            padding-top: 20px;
+        }
+        .studio-profile-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 15px 20px 15px;
+            border-bottom: none; 
+            margin-bottom: 15px;
+        }
+        .studio-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: #3ea6ff;
+            color: #0f0f0f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .studio-username {
+            color: var(--text-main);
+            font-size: 20px;
+            font-weight: bold;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .studio-content { 
+            flex-grow: 1; 
+            padding: 40px; 
+            background-color: var(--bg-main); 
+            color: var(--text-main);
+            overflow-y: auto; 
+        }
+
+        .context-item {
+        display: block;
+        width: 100%;
+        background: none;
+        border: none;
+        padding: 12px 16px;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-main, #ffffff);
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.2s;
+        box-sizing: border-box;
+        }
+
+        .context-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-theme .context-item {
+            color: #000000;
+        }
+
+        body.light-theme .context-item:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        .studio-menu { list-style: none; padding: 0; margin: 0; }
+        .studio-menu li a { display: block; padding: 12px 24px; color: var(--text-main); text-decoration: none; font-size: 15px; font-weight: 500; }
+        .studio-menu li.active a { background-color: var(--btn-create-hover); border-left: 4px solid #ff0000; padding-left: 20px; }
+        .studio-menu li a:hover { background-color: var(--btn-create-hover); }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--bg-container); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); }
+        .stat-big { font-size: 32px; font-weight: bold; margin-top: 10px; }
+        .video-table { width: 100%; border-collapse: collapse; background: var(--bg-container); }
+        .video-table th, .video-table td { padding: 15px; border-bottom: 1px solid var(--border-color); text-align: left; }
+        .video-table th { color: var(--text-sub); font-size: 14px; }
+        
+        .analytics-title {
+            font-size: 16px;
+            color: var(--text-main);
+            margin-bottom: 20px;
+            font-weight: normal;
+        }
+        .analytics-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .analytics-tab-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 18px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .analytics-tab-btn:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .analytics-tab-btn.active {
+            border-color: #3ea6ff;
+            background: rgba(62, 166, 255, 0.04);
+        }
+        .analytics-tab-label {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+        }
+        .analytics-tab-value {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .chart-container {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            position: relative;
+            height: 380px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .chart-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Стили для полей формы загрузки */
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 5px; color: var(--text-sub); font-size: 14px; }
+        .form-group input[type="text"], .form-group textarea {
+            width: 100%; padding: 10px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 6px; box-sizing: border-box;
+        }
+        .file-upload-wrapper {
+            border: 2px dashed var(--border-color); padding: 20px; text-align: center; border-radius: 6px; cursor: pointer; background: rgba(0,0,0,0.2); transition: background 0.2s;
+        }
+        .file-upload-wrapper:hover { background: rgba(255,255,255,0.02); }
+        .file-upload-label { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+        .hidden-file-input { display: none; }
+        #file-name-display { margin-top: 8px; font-size: 13px; color: #3ea6ff; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <a href="{{ url_for('index') }}" style="text-decoration: none;">
+                <span style="color: #ff0000; font-weight: bold; font-size: 22px;">Vitube</span>
+                <span style="font-size: 11px; color: var(--text-sub);">студия</span>
+            </a>
+        </div>
+    
+        <div class="header-right">
+            <div class="create-dropdown-wrapper">
+                <button onclick="toggleCreateDropdown(event)" class="btn-create" style="border:none; cursor:pointer;">
+                    <span style="font-size: 18px; font-weight: bold;">+</span> Создать
+                </button>
+                <div id="create-dropdown-menu" class="create-dropdown-menu">
+                    <button type="button" class="create-dropdown-item" onclick="openUploadModal(); closeCreateDropdown();">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19 15v4H5v-4H3v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4h-2zm-6-1l5-5-1.41-1.41L13 11.17V3h-2v8.17L7.41 7.59 6 9l6 6z"/>
+                        </svg>
+                        Загрузить видео
+                    </button>
+                    <button type="button" class="create-dropdown-item" onclick="startLiveStream(); closeCreateDropdown();">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+                        </svg>
+                        Начать трансляцию
+                    </button>
+                </div>
+            </div>
+            <div class="profile-container">
+                <button class="profile-circle-btn" onclick="toggleDropdown(event)">
+                    {% if current_user_avatar %}
+                        <img src="{{ current_user_avatar }}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <span>{{ current_username[0] | upper if current_username else 'U' }}</span>
+                    {% endif %}
+                </button>
+                <div id="profile-dropdown" class="dropdown-menu">
+                <div class="user-name-title">@{{ session['username'] }}</div>
+                <a href="{{ url_for('channel_page', username=session['username']) }}">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                    </svg>
+                    Мой канал
+                </a>
+                <a href="{{ url_for('index') }}">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                    </svg>
+                    На главную
+                </a>
+                <a href="{{ url_for('account_page') }}">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                        </svg>
+                        Аккаунт
+                    </a>
+                <a href="{{ url_for('logout') }}" style="color: #ff4e4e;">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="#ff4e4e">
+                        <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                    </svg>
+                    Выйти
+                </a>
+                <button onclick="toggleTheme(event)" id="theme-toggle-btn">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path d="M9 2c-1.05 0-2.05.16-3 .46 4.06 1.27 7 5.06 7 9.54 0 4.48-2.94 8.27-7 9.54.95.3 1.95.46 3 .46 5.52 0 10-4.48 10-10S14.52 2 9 2z"/>
+                    </svg>
+                    <span id="theme-text">Темная тема</span>
+                </button>
+            </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="studio-layout">
+        <aside class="studio-sidebar">
+            <div class="studio-profile-block">
+                <div class="studio-avatar">
+                    {% if current_user_avatar %}
+                        <img src="{{ current_user_avatar }}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <span>{{ current_username[0] | upper if current_username else 'U' }}</span>
+                    {% endif %}
+                </div>
+                <div class="studio-username">@{{ session['username'] }}</div>
+            </div>
+
+            <nav class="studio-menu">
+                <ul>
+                    <li class="active">
+                        <a href="#" onclick="showSection('view-dashboard')">
+                            <svg viewBox="0 0 24 24" width="20" height="20">
+                                <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                            </svg>
+                            Главная
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" onclick="showSection('view-content')">
+                            <svg viewBox="0 0 24 24" width="20" height="20">
+                                <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/>
+                            </svg>
+                            Контент
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" onclick="showSection('view-analytics')">
+                            <svg viewBox="0 0 24 24" width="20" height="20">
+                                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                            </svg>
+                            Аналитика
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="studio-content">
+            <div id="view-dashboard" class="view-section">
+                <h1>Панель управления</h1>
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="#3ea6ff">
+                                <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                            </svg>
+                            <h3>Подписчики</h3>
+                        </div>
+                        <div class="stat-big">{{ subs_count }}</div>
+                    </div>
+
+                    <div class="card">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="#ff4e4e">
+                                <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/>
+                            </svg>
+                            <h3>Загружено видео</h3>
+                        </div>
+                        <div class="stat-big">{{ videos|length }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-content" class="view-section" style="display: none;">
+                <h1>Контент канала</h1>
+                <table class="video-table">
+                    <thead>
+                        <tr>
+                            <th>Видео</th>
+                            <th>Дата</th>
+                            <th>👁️ Просмотры</th>
+                            <th>💬 Комментарии</th>
+                            <th>👍 Лайки</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for video in videos %}
+                        <tr>
+                            <td>
+                                <div class="studio-video-row-container" style="display: flex; gap: 15px; align-items: center;">
+                                    <div class="studio-thumbnail-wrapper" style="width: 120px; aspect-ratio: 16/9; background: #000; border-radius: 6px; overflow: hidden; position: relative; flex-shrink: 0;">
+                                        <video src="{{ url_for('serve_video', video_id=video.id, filename=video.filename) }}#t=0.1" preload="metadata" style="width: 100%; height: 100%; object-fit: cover;"></video>
+                                    </div>
+                                    
+                                    <div class="studio-video-info-block" style="flex-grow: 1;">
+                                        <div class="studio-video-title-container" style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                                            <a href="{{ url_for('video_page', video_id=video.id) }}" style="color: var(--text-main); text-decoration: none; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                                {{ video.title }}
+                                            </a>
+                                            
+                                            <div class="video-options-context">
+                                                <button class="options-dots-btn" onclick="toggleContextDropdown(event, 'menu-{{ video.id }}')">⋮</button>
+                                                <div id="menu-{{ video.id }}" class="context-dropdown-menu">
+                                                    <button class="context-item" data-title="{{ video.title }}" data-desc="{{ video.description }}" data-tags="{{ video.tags }}" onclick="openEditModal('{{ video.id }}', this)">
+                                                        ✏️ Редактировать
+                                                    </button>
+                                                    <a href="{{ url_for('video_page', video_id=video.id) }}" class="context-item">
+                                                        👀 Смотреть
+                                                    </a>
+                                                    <a href="{{ url_for('serve_video', video_id=video['id'], filename='compressed.mp4') }}" download class="context-item">
+                                                        ⬇️ Скачать
+                                                    </a>
+                                                    <button class="context-item" onclick="deleteVideoForever('{{ video.id }}')">
+                                                        🗑️ Удалить
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {% if video.description %}
+                                        <p style="font-size: 12px; color: var(--text-sub); margin: 4px 0 0 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;">
+                                            {{ video.description }}
+                                        </p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ video.timestamp }}</td>
+                            <td>{{ video.views }}</td>
+                            <td>{{ video.comment_count }}</td>
+                            <td>{{ video.likes if video.likes else 0 }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5">Вы еще не загрузили ни одного видео.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div id="view-analytics" class="view-section" style="display: none;">
+                <h1>Аналитика по каналу</h1>
+                <h2 class="analytics-title">За последние 30 дней ваши видео набрали {{ views_30_days }} просмотров.</h2>
+                
+                <div class="analytics-tabs">
+                    <button class="analytics-tab-btn active" onclick="switchMetric('views', this)">
+                        <div class="analytics-tab-label">Просмотры</div>
+                        <div class="analytics-tab-value">{{ analytics_data['totals']['views'] }}</div>
+                    </button>
+                    <button class="analytics-tab-btn" onclick="switchMetric('watch_time', this)">
+                        <div class="analytics-tab-label">Время просмотра (часы)</div>
+                        <div class="analytics-tab-value">{{ analytics_data['totals']['watch_time'] }}</div>
+                    </button>
+                    <button class="analytics-tab-btn" onclick="switchMetric('subs', this)">
+                        <div class="analytics-tab-label">Подписчики</div>
+                        <div class="analytics-tab-value">+{{ analytics_data['totals']['subs'] }}</div>
+                    </button>
+                </div>
+
+                <div class="chart-container" id="analytics-chart-wrapper">
+                    <canvas id="studioAnalyticsChart"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="upload-modal-overlay" class="modal-overlay">
+        <div class="modal-box" style="text-align: left; width: 95vw; max-width: 1200px; height: 90vh; max-height: 95vh; padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px;">
+            
+            <h3 style="text-align: center; margin-top: 0; margin-bottom: 25px; font-size: 24px; font-weight: 600; flex-shrink: 0;">🎥 Добавить новое видео</h3>
+            
+            <form id="upload-form" action="{{ url_for('upload_video') }}" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; justify-content: space-between; flex-grow: 1; overflow: hidden; width: 100%; box-sizing: border-box; gap: 20px;">
+                
+                <div class="form-scroll-content" style="overflow-y: auto; flex-grow: 1; display: flex; flex-direction: column; gap: 20px; padding-right: 8px; box-sizing: border-box;">
+                    
+                    <div class="form-group" style="margin: 0; width: 100%; box-sizing: border-box;">
+                        <label for="title" style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Название видео:</label>
+                        <input type="text" id="title" name="title" required placeholder="Введите крутое название" style="width: 100%; padding: 14px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 8px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+
+                    <div class="form-group" style="margin: 0; width: 100%; box-sizing: border-box;">
+                        <label for="description" style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Описание:</label>
+                        <textarea id="description" name="description" rows="6" placeholder="Расскажите, о чем ваше видео..." style="width: 100%; padding: 14px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 8px; box-sizing: border-box; resize: vertical; font-size: 15px; min-height: 120px;"></textarea>
+                    </div>
+
+                    <div class="form-group" style="margin: 0; width: 100%; box-sizing: border-box;">
+                        <label for="tags" style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Теги (через запятую):</label>
+                        <input type="text" id="tags" name="tags" placeholder="гейминг, влог, туториал" style="width: 100%; padding: 14px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 8px; box-sizing: border-box; font-size: 15px;">
+                    </div>
+
+                    <div class="form-group" style="margin: 0; width: 100%; box-sizing: border-box;">
+                        <label style="display: block; margin-bottom: 8px; color: var(--text-sub); font-size: 14px;">Выберите видеофайл:</label>
+                        
+                        <label class="file-upload-label" for="video_file" style="cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 100%; box-sizing: border-box; border: 2px dashed var(--border-color); padding: 50px 20px; text-align: center; border-radius: 12px; background: rgba(0,0,0,0.2);">
+                            <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(62, 166, 255, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 4px;">
+                                <svg viewBox="0 0 24 24" width="36" height="36" fill="#3ea6ff">
+                                    <path d="M19 15v4H5v-4H3v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4h-2zm-6-1l5-5-1.41-1.41L13 11.17V3h-2v8.17L7.41 7.59 6 9l6 6z"/>
+                                </svg>
+                            </div>
+                            <span style="font-size: 16px; font-weight: 500; color: var(--text-main); display: block; max-width: 100%; word-break: break-word;">Нажмите сюда, чтобы выбрать файл</span>
+                            <span style="font-size: 13px; color: var(--text-sub); display: block;">Поддерживаются форматы: MP4, AVI, MOV, MKV</span>
+                        </label>
+                        
+                        <input type="file" id="video_file" name="video_file" accept="video/*" class="hidden-file-input" required onchange="displayFileName()" style="display: none;">
+                        <div id="file-name-display" style="word-break: break-all; margin-top: 12px; font-size: 14px; color: #3ea6ff; font-weight: 500;"></div>
+                    </div>
+                </div>
+
+                <div class="modal-footer-actions" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; box-sizing: border-box; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.05);">
+                    <div style="display: flex; gap: 15px; width: 100%;">
+                        <button type="submit" class="btn-modal-confirm" id="submit-btn" style="background-color: #ff0000; color: #fff; flex-grow: 2; padding: 16px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; border: none; box-sizing: border-box; transition: background 0.2s;">🚀 Опубликовать видео</button>
+                        <button type="button" class="btn-modal-cancel" id="close-upload-btn" onclick="closeUploadModal()" style="flex-grow: 1; padding: 16px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; border: none; box-sizing: border-box;">Отмена</button>
+                    </div>
+                    
+                    <div id="upload-progress-container" class="progress-container" style="display: none; width: 100%; box-sizing: border-box; margin-top: 5px;">
+                        <div class="progress-bar-wrapper" style="background: #333; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 8px;">
+                            <div id="upload-progress-bar" class="progress-bar-fill" style="background: #3ea6ff; width: 0%; height: 100%; transition: width 0.2s ease;"></div>
+                        </div>
+                        <p id="progress-text" style="font-size: 14px; color: var(--text-sub); margin: 0; font-weight: 500;">Загрузка: 0%</p>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <div id="delete-modal-overlay" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-icon">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="#f1c40f">
+                    <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>
+                </svg>
+            </div>
+            <h3>Удалить это видео навсегда?</h3>
+            <p>Вы собираетесь безвозвратно удалить видеоролик. Это действие нельзя будет отменить, а все связанные комментарии, лайки и просмотры исчезнут.</p>
+            <div class="modal-actions">
+                <button class="btn-modal-cancel" onclick="closeDeleteModal()">Отмена</button>
+                <button class="btn-modal-confirm" id="btn-modal-delete-submit" onclick="submitDeleteVideo()">Удалить навсегда</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal-overlay" class="modal-overlay">
+        <div class="modal-box" style="text-align: left; max-width: 500px;">
+            <h3 style="text-align: center;">Редактирование видео</h3>
+            <input type="hidden" id="edit-video-id">
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display:block; margin-bottom: 5px; color: var(--text-sub);">Название</label>
+                <input type="text" id="edit-title" style="width:100%; padding: 10px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 6px; box-sizing: border-box;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display:block; margin-bottom: 5px; color: var(--text-sub);">Описание</label>
+                <textarea id="edit-desc" rows="4" style="width:100%; padding: 10px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 6px; box-sizing: border-box; resize: vertical;"></textarea>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display:block; margin-bottom: 5px; color: var(--text-sub);">Теги (через запятую)</label>
+                <input type="text" id="edit-tags" style="width:100%; padding: 10px; background: #2f2f2f; border: 1px solid var(--border-color); color: #fff; border-radius: 6px; box-sizing: border-box;">
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-modal-cancel" onclick="closeEditModal()">Отмена</button>
+                <button class="btn-modal-confirm" onclick="submitEditVideo()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ДЛЯ ОШИБОК ЗАГРУЗКИ ===== -->
+    <div id="upload-error-modal" class="modal-overlay" onclick="closeErrorModal(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-icon" style="font-size: 48px;">⚠️</div>
+            <h3 style="color: #ff4e4e;">Ошибка загрузки</h3>
+            <p id="error-modal-text" style="color: var(--text-sub); font-size: 15px; line-height: 1.5;">
+                Текст ошибки будет здесь.
+            </p>
+            <div class="modal-actions">
+                <button class="btn-modal-cancel" onclick="closeErrorModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .modal-box {
+        background-color: var(--bg-container, #212121);
+        border: 1px solid var(--border-color, #383838);
+        color: var(--text-main, #ffffff);
+        padding: 30px;
+        border-radius: 12px;
+        max-width: 450px;
+        width: 90%;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        transform: scale(0.8);
+        transition: transform 0.3s ease;
+    }
+
+    .modal-overlay.active .modal-box {
+        transform: scale(1);
+    }
+
+    .modal-icon { font-size: 40px; margin-bottom: 15px; }
+    .modal-box h3 { margin-top: 0; margin-bottom: 12px; font-size: 20px; font-weight: 600; }
+    .modal-box p { color: var(--text-sub, #aaa); font-size: 14px; line-height: 1.5; margin-bottom: 25px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; }
+    
+    .modal-actions button {
+        padding: 12px 24px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        border: none;
+    }
+
+    .modal-actions button:active { transform: scale(0.98); }
+    .btn-modal-cancel { background-color: var(--bg-box, #272727); color: var(--text-main, #ffffff); }
+    .btn-modal-cancel:hover { background-color: var(--btn-create-hover, #3f3f3f); }
+    .btn-modal-confirm { background-color: #ff0000; color: #ffffff; }
+    .btn-modal-confirm:hover { background-color: #990000; }
+
+    .studio-video-title-container { display: flex; justify-content: space-between; align-items: center; position: relative; gap: 10px; width: 100%; }
+    .video-options-context { position: relative; }
+    .options-dots-btn { background: none; border: none; color: var(--text-sub, #606060); font-size: 20px; cursor: pointer; padding: 0 8px; border-radius: 50%; line-height: 1; }
+    .options-dots-btn:hover { background-color: rgba(0, 0, 0, 0.1); }
+    
+    .context-dropdown-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        min-width: 160px;
+        box-shadow: 0px 4px 12px rgba(0,0,0,0.15);
+        border-radius: 8px;
+        z-index: 1000;
+        overflow: hidden;
+        border: 1px solid var(--border-color, #383838);
+        background-color: var(--bg-container, #212121);
+    }
+    .context-dropdown-menu.show { display: block; }
+    .btn-delete-forever { width: 100%; background: none; border: none; padding: 12px 16px; text-align: left; font-size: 14px; font-weight: bold; color: #ff4e4e; cursor: pointer; }
+    .btn-delete-forever:hover { background-color: rgba(255, 78, 78, 0.15); }
+    </style>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+    const analyticsData = {{ analytics_data|tojson if analytics_data else '{}' }};
+    let studioChart = null;
+
+    function showSection(sectionId) {
+        document.querySelectorAll('.view-section').forEach(section => {
+            section.style.display = 'none';
+        });
+        document.getElementById(sectionId).style.display = 'block';
+        
+        document.querySelectorAll('.studio-menu li').forEach(li => li.classList.remove('active'));
+        if (event && event.currentTarget) {
+            event.currentTarget.parentElement.classList.add('active');
+        }
+
+        const chartWrapper = document.getElementById('analytics-chart-wrapper');
+        if (sectionId === 'view-analytics') {
+            setTimeout(() => {
+                chartWrapper.classList.add('visible');
+                initAnalyticsChart();
+            }, 50);
+        } else {
+            chartWrapper.classList.remove('visible');
+        }
+    }
+
+    function initAnalyticsChart() {
+        if (studioChart !== null) return;
+        const ctx = document.getElementById('studioAnalyticsChart').getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(62, 166, 255, 0.22)');
+        gradient.addColorStop(1, 'rgba(62, 166, 255, 0.0)');
+
+        studioChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: analyticsData.labels,
+                datasets: [{
+                    label: 'Статистика',
+                    data: analyticsData.views,
+                    borderColor: '#3ea6ff',
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: '#3ea6ff',
+                    pointHoverBorderColor: '#ffffff',
+                    pointHoverBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: '#282828',
+                        titleColor: '#ffffff',
+                        bodyColor: '#3ea6ff',
+                        titleFont: { size: 14, weight: 'normal' },
+                        bodyFont: { size: 25, weight: 'normal' },
+                        padding: 14,
+                        borderRadius: 8,
+                        borderColor: '#3e3e3e',
+                        borderWidth: 1,
+                        displayColors: false,
+                        callbacks: {
+                            title: function(context) { return context[0].label; },
+                            label: function(context) {
+                                let val = context.parsed.y;
+                                if (val % 1 !== 0) return val.toFixed(1).replace('.', ',');
+                                return val.toString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#b0b0b0', maxTicksLimit: 6, font: { size: 14, weight: '500' } }
+                    },
+                    y: {
+                        position: 'right',
+                        grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                        grace: '15%',
+                        ticks: { 
+                            color: '#b0b0b0',       
+                            font: { size: 16, weight: 'bold' },
+                            callback: function(value) {
+                                const activeTab = document.querySelector('.analytics-tab-btn.active');
+                                const isWatchTime = activeTab && activeTab.getAttribute('onclick').includes('watch_time');
+                                if (isWatchTime) return value.toFixed(1).replace('.', ',');
+                                if (value % 1 === 0) return value;
+                                return null;
+                            }
+                        },
+                        beginAtZero: true
+                    }
+                },
+                animation: { duration: 500, easing: 'easeOutQuart' }
+            }
+        });
+    }
+
+    function switchMetric(metric, button) {
+        if (!studioChart) return;
+        document.querySelectorAll('.analytics-tab-btn').forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+        if (metric === 'views') studioChart.data.datasets[0].data = analyticsData.views;
+        else if (metric === 'watch_time') studioChart.data.datasets[0].data = analyticsData.watch_time;
+        else if (metric === 'subs') studioChart.data.datasets[0].data = analyticsData.subs;
+        studioChart.update();
+    }
+
+    // --- ЛОГИКА ОКНА ЗАГРУЗКИ ВИДЕО ---
+    function openUploadModal() {
+        document.getElementById('upload-modal-overlay').classList.add('active');
+    }
+
+    function closeUploadModal() {
+        // Запрещаем закрывать окно, если идет загрузка/обработка видео
+        const submitBtn = document.getElementById('submit-btn');
+        if (submitBtn.disabled) return; 
+        
+        document.getElementById('upload-modal-overlay').classList.remove('active');
+    }
+
+    function displayFileName() {
+        const input = document.getElementById('video_file');
+        const display = document.getElementById('file-name-display');
+        if (input.files.length > 0) {
+            display.innerText = "📁 Выбран файл: " + input.files[0].name;
+        } else {
+            display.innerText = "";
+        }
+    }
+
+    // Обработка AJAX-загрузки
+    document.getElementById('upload-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const xhr = new XMLHttpRequest();
+
+        const progressContainer = document.getElementById('upload-progress-container');
+        const progressBar = document.getElementById('upload-progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const submitBtn = document.getElementById('submit-btn');
+        const closeBtn = document.getElementById('close-upload-btn');
+
+        progressContainer.style.display = 'block';
+        submitBtn.disabled = true;
+        closeBtn.disabled = true; // Блокируем кнопку отмены
+        submitBtn.style.backgroundColor = '#555';
+        submitBtn.innerText = '⏳ Отправка файла...';
+
+        xhr.upload.addEventListener('progress', function(event) {
+            if (event.lengthComputable) {
+                const percentComplete = Math.round((event.loaded / event.total) * 100);
+                progressBar.style.width = percentComplete + '%';
+                progressText.innerText = `Загрузка на сервер: ${percentComplete}% (${(event.loaded / 1024 / 1024).toFixed(1)} МБ из ${(event.total / 1024 / 1024).toFixed(1)} МБ)`;
+            }
+        });
+
+        xhr.onload = function() {
+            if (xhr.status === 200) {
+                const response = JSON.parse(xhr.responseText);
+                if (response.status === 'processing') {
+                    progressBar.style.backgroundColor = '#ff9900';
+                    trackCompression(response.video_id, response.redirect_url);
+                } else if (response.status === 'success') {
+                    window.location.href = response.redirect_url;
+                } else {
+                    // ПОКАЗЫВАЕМ КРАСИВОЕ ОКНО С ОШИБКОЙ
+                    showErrorModal(response.message || 'Неизвестная ошибка при загрузке.');
+                    resetForm();
+                }
+            } else {
+                // Обработка HTTP-ошибок (400, 500 и т.д.)
+                try {
+                    const err = JSON.parse(xhr.responseText);
+                    showErrorModal(err.message || 'Ошибка сервера.');
+                } catch (e) {
+                    showErrorModal('Произошла ошибка при загрузке видео.');
+                }
+                resetForm();
+            }
+        };
+
+        xhr.onerror = function() {
+            alert('Сбой сети при загрузке.');
+            resetForm();
+        };
+
+        xhr.open('POST', form.action, true);
+        xhr.send(formData);
+
+        function trackCompression(videoId, redirectUrl) {
+            submitBtn.innerText = '🎬 Сжатие видео (оптимизация)...';
+            const interval = setInterval(function() {
+                fetch(`/api/compression_status/${videoId}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        let progress = data.progress;
+                        if (progress === -1) {
+                            clearInterval(interval);
+                            alert('Ошибка при сжатии видео через ffmpeg.');
+                            resetForm();
+                        } else if (progress >= 100) {
+                            clearInterval(interval);
+                            progressBar.style.width = '100%';
+                            progressBar.style.backgroundColor = '#28a745';
+                            progressText.innerText = '✅ Готово! Перенаправление...';
+                            setTimeout(() => { window.location.href = redirectUrl; }, 1000);
+                        } else {
+                            progressBar.style.width = progress + '%';
+                            progressText.innerText = `Обработка и сжатие видео: ${progress}%`;
+                        }
+                    })
+                    .catch(err => { console.error('Ошибка опроса статуса:', err); });
+            }, 1000);
+        }
+
+        function resetForm() {
+            progressContainer.style.display = 'none';
+            progressBar.style.width = '0%';
+            progressBar.style.backgroundColor = '#3ea6ff';
+            submitBtn.disabled = false;
+            closeBtn.disabled = false;
+            submitBtn.style.backgroundColor = '#ff0000';
+            submitBtn.innerText = '🚀 Опубликовать видео';
+        }
+    });
+
+    // АВТОМАТИЧЕСКОЕ ОТКРЫТИЕ ПРИ ПЕРЕХОДЕ С ДРУГИХ СТРАНИЦ
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('upload') === '1') {
+            openUploadModal();
+        }
+    });
+
+    // --- ОСТАЛЬНЫЕ МОДАЛКИ (РЕДАКТИРОВАНИЕ/УДАЛЕНИЕ) ---
+    let videoIdToDelete = null;
+
+    function toggleContextDropdown(event, menuId) {
+        event.stopPropagation();
+        document.querySelectorAll('.context-dropdown-menu').forEach(menu => {
+            if (menu.id !== menuId) menu.classList.remove('show');
+        });
+        const currentMenu = document.getElementById(menuId);
+        if (currentMenu) currentMenu.classList.toggle('show');
+    }
+
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.context-dropdown-menu').forEach(menu => menu.classList.remove('show'));
+    });
+
+    function deleteVideoForever(videoId) {
+        videoIdToDelete = videoId;
+        const modal = document.getElementById('delete-modal-overlay');
+        if (modal) modal.classList.add('active');
+    }
+
+    document.getElementById('delete-modal-overlay').addEventListener('click', function(e) {
+        if (e.target === this) closeDeleteModal();
+    });
+
+    function closeDeleteModal() {
+        const modal = document.getElementById('delete-modal-overlay');
+        if (modal) modal.classList.remove('active');
+        videoIdToDelete = null;
+    }
+
+    function submitDeleteVideo() {
+        if (!videoIdToDelete) return;
+        const currentDeleteId = videoIdToDelete;
+        const submitBtn = document.getElementById('btn-modal-delete-submit');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Удаление...";
+        }
+        fetch(`/api/delete_video/${currentDeleteId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Удалить навсегда";
+            }
+            closeDeleteModal();
+            if (data.status === 'success') window.location.reload();
+            else alert("Ошибка сервера: " + data.message);
+        })
+        .catch(error => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Удалить навсегда";
+            }
+            closeDeleteModal();
+            console.error('Error:', error);
+            alert("Произошла ошибка сети.");
+        });
+    }
+
+    function openEditModal(videoId, button) {
+        document.getElementById('edit-video-id').value = videoId;
+        document.getElementById('edit-title').value = button.getAttribute('data-title') || '';
+        document.getElementById('edit-desc').value = button.getAttribute('data-desc') || '';
+        document.getElementById('edit-tags').value = button.getAttribute('data-tags') || '';
+        document.getElementById('edit-modal-overlay').classList.add('active');
+    }
+
+    function closeEditModal() {
+        document.getElementById('edit-modal-overlay').classList.remove('active');
+    }
+
+    document.getElementById('upload-modal-overlay').addEventListener('click', function(e) {
+        if (e.target === this) closeUploadModal();
+    });
+
+    function submitEditVideo() {
+        const videoId = document.getElementById('edit-video-id').value;
+        const title = document.getElementById('edit-title').value;
+        const description = document.getElementById('edit-desc').value;
+        const tags = document.getElementById('edit-tags').value;
+        
+        fetch(`/api/edit_video/${videoId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, description, tags })
+        })
+        .then(response => response.json())
+        .then(data => {
+            closeEditModal();
+            if (data.status === 'success') window.location.reload();
+            else alert("Ошибка: " + data.message);
+        });
+    }
+    // Функция показа модального окна с ошибкой
+    function showErrorModal(message) {
+        const modal = document.getElementById('upload-error-modal');
+        const textEl = document.getElementById('error-modal-text');
+        if (modal && textEl) {
+            textEl.innerText = message;
+            modal.classList.add('active');
+        }
+    }
+    
+    // Функция закрытия (вызывается по клику на фон или на кнопку)
+    function closeErrorModal(event) {
+        if (event && event.target !== event.currentTarget) return; // только если клик на фоне
+        const modal = document.getElementById('upload-error-modal');
+        if (modal) {
+            modal.classList.remove('active');
+        }
+    }
+    // ===== ВЫПАДАЮЩЕЕ МЕНЮ "СОЗДАТЬ" =====
+    function toggleCreateDropdown(event) {
+        event.stopPropagation();
+        const menu = document.getElementById('create-dropdown-menu');
+        if (menu) menu.classList.toggle('show');
+    }
+    
+    function closeCreateDropdown() {
+        const menu = document.getElementById('create-dropdown-menu');
+        if (menu) menu.classList.remove('show');
+    }
+    
+    // Закрытие меню при клике вне его
+    document.addEventListener('click', function (e) {
+        const menu = document.getElementById('create-dropdown-menu');
+        if (!menu) return;
+        if (!e.target.closest('.create-dropdown-wrapper')) {
+            menu.classList.remove('show');
+        }
+    });
+    
+    // Заглушка для трансляций
+    function startLiveStream() {
+        alert('🚀 Функция «Начать трансляцию» находится в разработке и скоро будет доступна!');
+    }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>

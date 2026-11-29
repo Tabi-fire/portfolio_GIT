@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выбор подписки</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #0f0f0f;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .pricing-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            text-align: center;
+        }
+
+        .pricing-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .pricing-header p {
+            color: #aaa;
+            font-size: 1.1rem;
+            margin-bottom: 40px;
+        }
+
+        .plans-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .plan-card {
+            background-color: #1f1f1f;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .plan-card:hover {
+            transform: translateY(-5px);
+            border-color: #ff0000;
+        }
+
+        .plan-card.featured {
+            border: 2px solid #ff0000;
+            position: relative;
+        }
+
+        .badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ff0000;
+            color: #fff;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .plan-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .plan-price {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .plan-price span {
+            font-size: 1rem;
+            color: #aaa;
+        }
+
+        .plan-features {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 30px 0;
+            text-align: left;
+        }
+
+        .plan-features li {
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a2a;
+            color: #ccc;
+        }
+
+        .plan-features li::before {
+            content: "✓ ";
+            color: #22c55e;
+            font-weight: bold;
+        }
+
+        .btn-select {
+            background-color: #ff0000;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-select:hover {
+            background-color: #cc0000;
+        }
+    </style>
+</head>
+<body>
+    <div class="pricing-container">
+        <div class="pricing-header">
+            <h1>Выберите подходящий тариф</h1>
+            <p>Откройте доступ к премиум-функциям и возможностям платформы</p>
+        </div>
+
+        <div class="plans-grid">
+            <!-- Блок: Базовый план -->
+            <div class="plan-card">
+                <div>
+                    <h2 class="plan-title">Базовый</h2>
+                    <div class="plan-price">0 ₽ <span>/ мес</span></div>
+                    <ul class="plan-features">
+                        <li>Просмотр видео в HD quality</li>
+                        <li>Стандартная скорость загрузки</li>
+                        <li>Доступ к комментариям</li>
+                    </ul>
+                </div>
+                <button class="btn-select">Текущий план</button>
+            </div>
+
+            <!-- Блок: Продвинутый план -->
+            <div class="plan-card featured">
+                <div class="badge">ПОПУЛЯРНЫЙ</div>
+                <div>
+                    <h2 class="plan-title">Премиум</h2>
+                    <div class="plan-price">299 ₽ <span>/ мес</span></div>
+                    <ul class="plan-features">
+                        <li>Просмотр без рекламы</li>
+                        <li>Доступ к Full HD и 4K</li>
+                        <li>Ускоренная обработка видео</li>
+                        <li>Значок премиум-пользователя</li>
+                    </ul>
+                </div>
+                <button class="btn-select">Оформить подписку</button>
+            </div>
+
+            <!-- Блок: Авторский план -->
+            <div class="plan-card">
+                <div>
+                    <h2 class="plan-title">Автор PRO</h2>
+                    <div class="plan-price">599 ₽ <span>/ мес</span></div>
+                    <ul class="plan-features">
+                        <li>Все преимущества Премиум</li>
+                        <li>Расширенная аналитика студии</li>
+                        <li>Загрузка видео до 10 ГБ</li>
+                        <li>Приоритетная поддержка</li>
+                    </ul>
+                </div>
+                <button class="btn-select">Оформить подписку</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

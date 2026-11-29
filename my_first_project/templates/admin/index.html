@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель управления (Admin)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #121212; color: #e0e0e0; }
+        .card, .list-group-item, .accordion-item { background-color: #1e1e1e !important; border-color: #333 !important; color: #e0e0e0 !important; }
+        .accordion-button { background-color: #252525 !important; color: #fff !important; }
+        .accordion-button:not(.collapsed) { background-color: #333 !important; color: #3b82f6 !important; }
+        .badge-stat { font-size: 0.85rem; background-color: #2a2d32; border: 1px solid #444; }
+        .video-side-panel { max-height: 85vh; overflow-y: auto; position: sticky; top: 20px; }
+        .user-item { cursor: pointer; transition: background-color 0.2s; }
+        .user-item:hover { background-color: #2a2a2a !important; }
+        pre { color: #a5d6ff; background-color: #161b22 !important; white-space: pre-wrap; word-wrap: break-word; }
+        .dropdown-toggle::after { display: none !important; }
+        .no-arrow { text-decoration: none !important; box-shadow: none !important; outline: none !important; }
+        .checked-report { opacity: 0.6; border-color: #198754 !important; }
+        /* Стили для таблиц БД */
+        .table-bordered th, .table-bordered td { border-color: #444 !important; }
+        .table-striped tbody tr:nth-of-type(odd) { background-color: #1e1e1e; }
+        .table-striped tbody tr:nth-of-type(even) { background-color: #2a2a2a; }
+    </style>
+</head>
+<body class="p-4">
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom border-secondary">
+        <h2>🛠 Панель управления</h2>
+        <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-danger btn-sm">Выйти</a>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="adminTabs">
+        <li class="nav-item">
+            <button class="nav-link active text-light" id="users-tab" data-bs-toggle="tab" data-bs-target="#users">👥 Пользователи</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link text-light" id="reports-tab" data-bs-toggle="tab" data-bs-target="#reports">🚩 Жалобы</button>
+        </li>
+        <!-- Новая вкладка "База данных" -->
+        <li class="nav-item">
+            <button class="nav-link text-light" id="db-tab" data-bs-toggle="tab" data-bs-target="#db">🗄️ База данных</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="adminTabsContent">
+        <!-- 1. ПОЛЬЗОВАТЕЛИ -->
+        <div class="tab-pane fade show active" id="users">
+            <div class="row">
+                <!-- Левая колонка: Список пользователей -->
+                <div class="col-lg-5">
+                    <h4>Пользователи</h4>
+                    <div class="accordion" id="usersAccordion">
+                        
+                        <!-- Активные -->
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseActive">
+                                    🟢 Активные ({{ active_users|length }})
+                                </button>
+                            </h2>
+                            <div id="collapseActive" class="accordion-collapse collapse show">
+                                <div class="accordion-body p-0">
+                                    <div class="list-group list-group-flush">
+                                        {% for user in active_users %}
+                                        <div class="list-group-item d-flex justify-content-between align-items-center user-item" onclick="loadUserDetails('{{ user.username }}')">
+                                            <div>
+                                                <span class="fw-bold fs-6">👤 {{ user.username }}</span>
+                                                <div class="mt-1">
+                                                    <span class="badge badge-stat text-light me-1">🎥 {{ user.video_count }}</span>
+                                                    <span class="badge badge-stat text-success me-1">👍 {{ user.likes_given }}</span>
+                                                    <span class="badge badge-stat text-danger me-1">👎 {{ user.dislikes_given }}</span>
+                                                    <span class="badge badge-stat text-info">💬 {{ user.comment_count }}</span>
+                                                </div>
+                                            </div>
+                                            <button class="btn btn-sm btn-outline-warning ms-2" onclick="event.stopPropagation(); toggleBan('{{ user.id }}')">Забанить</button>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Заблокированные -->
+                        <div class="accordion-item mt-2">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBanned">
+                                    🔴 Заблокированные ({{ banned_users|length }})
+                                </button>
+                            </h2>
+                            <div id="collapseBanned" class="accordion-collapse collapse">
+                                <div class="accordion-body p-0">
+                                    <div class="list-group list-group-flush">
+                                        {% for user in banned_users %}
+                                        <div class="list-group-item d-flex justify-content-between align-items-center user-item" onclick="loadUserDetails('{{ user.username }}')">
+                                            <div>
+                                                <span class="fw-bold text-danger">👤 {{ user.username }}</span>
+                                                <div class="mt-1">
+                                                    <span class="badge badge-stat text-light me-1">🎥 {{ user.video_count }}</span>
+                                                    <span class="badge badge-stat text-success me-1">👍 {{ user.likes_given }}</span>
+                                                    <span class="badge badge-stat text-danger me-1">👎 {{ user.dislikes_given }}</span>
+                                                    <span class="badge badge-stat text-info">💬 {{ user.comment_count }}</span>
+                                                </div>
+                                            </div>
+                                            <button class="btn btn-sm btn-outline-success ms-2" onclick="event.stopPropagation(); toggleBan('{{ user.id }}')">Разбанить</button>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Профиль пользователя и видео -->
+                <div class="col-lg-7">
+                    <div class="card video-side-panel p-3">
+                        <h4 id="sidePanelTitle">Выберите пользователя</h4>
+                        <p class="text-muted" id="sidePanelSubtitle">Нажмите на пользователя слева, чтобы открыть его профиль.</p>
+                        <div id="sidePanelContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. ЖАЛОБЫ -->
+        <div class="tab-pane fade" id="reports">
+            <div class="accordion" id="reportsAccordion">
+                {% for cat_key, cat_data in reports_by_category.items() %}
+                <div class="accordion-item mb-2">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ cat_key }}">
+                            📁 {{ cat_data.title }} ({{ cat_data.files|length }})
+                        </button>
+                    </h2>
+                    <div id="collapse-{{ cat_key }}" class="accordion-collapse collapse">
+                        <div class="accordion-body">
+                            {% if cat_data.files %}
+                                {% for file in cat_data.files %}
+                                    <div class="card mb-3 border-secondary {% if file.is_checked %}checked-report{% endif %}" id="report-card-{{ cat_key }}-{{ loop.index }}">
+                                        <div class="card-header bg-dark d-flex justify-content-between align-items-center fw-bold">
+                                            <span>📄 {{ file.filename }}</span>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" role="switch" 
+                                                       id="check-{{ cat_key }}-{{ loop.index }}" 
+                                                       {% if file.is_checked %}checked{% endif %}
+                                                       onchange="toggleReportCheck('{{ cat_key }}', '{{ file.filename }}', this.checked, 'report-card-{{ cat_key }}-{{ loop.index }}')">
+                                                <label class="form-check-input-label text-muted small ms-1" for="check-{{ cat_key }}-{{ loop.index }}">Проверено</label>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <pre class="p-2 border rounded m-0">{{ file.content }}</pre>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted m-0">В этой категории нет жалоб.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 3. БАЗА ДАННЫХ (новая вкладка) -->
+        <div class="tab-pane fade" id="db">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5>📋 Таблицы</h5>
+                    <select id="tableSelect" class="form-select" onchange="loadTableData()">
+                        <option value="">-- Выберите таблицу --</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline-secondary mt-2" onclick="loadTableSchema()">🔍 Структура</button>
+                    <div id="schemaDisplay" class="mt-3"></div>
+                </div>
+                <div class="col-md-8">
+                    <div id="tableDataDisplay">
+                        <p class="text-muted">Выберите таблицу для просмотра данных.</p>
+                    </div>
+                </div>
+            </div>
+            <hr>
+            <div class="row mt-3">
+                <div class="col-12">
+                    <h5>✏️ SQL-консоль</h5>
+                    <textarea id="sqlQuery" class="form-control" rows="4" placeholder="Введите SQL запрос (например, SELECT * FROM videos)"></textarea>
+                    <button class="btn btn-primary mt-2" onclick="executeSql()">▶ Выполнить</button>
+                    <div id="sqlResult" class="mt-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // ---- Существующие функции для работы с пользователями и жалобами ----
+
+    function loadUserDetails(username) {
+        document.getElementById('sidePanelTitle').innerText = '👤 Профиль: ' + username;
+        document.getElementById('sidePanelSubtitle').innerText = 'Загрузка...';
+        const contentDiv = document.getElementById('sidePanelContent');
+        contentDiv.innerHTML = '<div class="spinner-border text-primary" role="status"></div>';
+
+        fetch('/api/admin/user_details/' + username)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('sidePanelSubtitle').innerText = 'Загружено видео: ' + data.videos.length;
+                
+                let html = '<div class="mt-3">';
+
+                // Блок данных профиля (только Email) вверху
+                html += `
+                    <div class="card bg-dark border-secondary mb-4">
+                        <div class="card-header border-secondary fw-bold text-light">
+                            ℹ️ Учётные данные профиля
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-0">
+                                <label class="form-label text-muted small mb-1">Email пользователя:</label>
+                                <input type="text" class="form-control bg-secondary text-light border-0" value="${data.email}" readonly>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Список загруженных видео
+                if (data.videos.length === 0) {
+                    html += '<p class="text-muted mb-3">У этого пользователя нет опубликованных видео.</p>';
+                } else {
+                    data.videos.forEach((v) => {
+                        html += `
+                            <div class="card mb-3 border-secondary" id="video-card-${v.id}">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="card-title text-info mb-1">📹 ${v.title}</h5>
+                                            <div class="text-muted small mb-2">📅 Опубликовано: ${v.timestamp}</div>
+                                        </div>
+                                        
+                                        <div class="dropdown">
+                                            <button class="btn btn-link text-light p-0 dropdown-toggle no-arrow fs-4" type="button" data-bs-toggle="dropdown">
+                                                &#8942;
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end bg-dark border-secondary">
+                                                <li><a class="dropdown-item text-light" href="/video/${v.id}" target="_blank">👁 Смотреть</a></li>
+                                                <li><hr class="dropdown-divider border-secondary"></li>
+                                                <li><a class="dropdown-item text-danger" href="#" onclick="deleteVideo('${v.id}')">🗑 Удалить видео</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-flex gap-2 mb-3">
+                                        <span class="badge bg-secondary">👁 ${v.views}</span>
+                                        <span class="badge bg-success">👍 ${v.likes}</span>
+                                        <span class="badge bg-danger">👎 ${v.dislikes}</span>
+                                        <span class="badge bg-info text-dark">💬 ${v.comments_count}</span>
+                                    </div>
+
+                                    ${v.comments.length > 0 ? `
+                                        <div class="accordion mt-2" id="commentsAccordion-${v.id}">
+                                            <div class="accordion-item border-secondary">
+                                                <h2 class="accordion-header">
+                                                    <button class="accordion-button collapsed py-2 small" type="button" data-bs-toggle="collapse" data-bs-target="#collapseComments-${v.id}">
+                                                        📂 Папка с комментариями (${v.comments.length})
+                                                    </button>
+                                                </h2>
+                                                <div id="collapseComments-${v.id}" class="accordion-collapse collapse">
+                                                    <div class="accordion-body bg-dark p-2">
+                                                        ${v.comments.map(c => `
+                                                            <div class="d-flex justify-content-between align-items-center border-bottom border-secondary py-1 small" id="comment-item-${c.id}">
+                                                                <div>
+                                                                    <span class="text-warning">${c.author}:</span> ${c.text}
+                                                                    <span class="text-muted ms-2">(${c.timestamp})</span>
+                                                                </div>
+                                                                <button class="btn btn-link text-danger p-0 ms-2 text-decoration-none" onclick="deleteComment('${c.id}')">🗑</button>
+                                                            </div>
+                                                        `).join('')}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+
+                html += '</div>';
+                contentDiv.innerHTML = html;
+            })
+            .catch(err => {
+                contentDiv.innerHTML = '<p class="text-danger">Ошибка при загрузке данных профиля.</p>';
+            });
+    }
+
+    function deleteVideo(videoId) {
+        if (!confirm('Вы уверены, что хотите удалить это видео?')) return;
+        fetch('/api/video/delete/' + videoId, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const card = document.getElementById('video-card-' + videoId);
+                    if (card) card.remove();
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            });
+    }
+
+    function deleteComment(commentId) {
+        if (!confirm('Удалить комментарий?')) return;
+        fetch('/api/comment/delete/' + commentId, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const item = document.getElementById('comment-item-' + commentId);
+                    if (item) item.remove();
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            });
+    }
+
+    function toggleBan(userId) {
+        fetch('/api/moderation/ban_user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    }
+
+    function toggleReportCheck(category, filename, isChecked, cardId) {
+        fetch('/api/admin/toggle_report_check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ category: category, filename: filename, is_checked: isChecked })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const card = document.getElementById(cardId);
+                if (card) {
+                    if (isChecked) {
+                        card.classList.add('checked-report');
+                    } else {
+                        card.classList.remove('checked-report');
+                    }
+                }
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        });
+    }
+
+    // ---- НОВЫЕ ФУНКЦИИ ДЛЯ РАБОТЫ С БАЗОЙ ДАННЫХ ----
+
+    function loadTables() {
+        fetch('/api/admin/tables')
+            .then(res => res.json())
+            .then(tables => {
+                const select = document.getElementById('tableSelect');
+                select.innerHTML = '<option value="">-- Выберите таблицу --</option>';
+                tables.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = t;
+                    select.appendChild(opt);
+                });
+            })
+            .catch(err => console.error('Ошибка загрузки таблиц:', err));
+    }
+
+    function loadTableData() {
+        const table = document.getElementById('tableSelect').value;
+        const display = document.getElementById('tableDataDisplay');
+        if (!table) {
+            display.innerHTML = '<p class="text-muted">Выберите таблицу.</p>';
+            return;
+        }
+        display.innerHTML = '<div class="spinner-border text-primary" role="status"></div>';
+        fetch('/api/admin/table_data?table=' + encodeURIComponent(table))
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    display.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
+                    return;
+                }
+                if (data.rows.length === 0) {
+                    display.innerHTML = '<p class="text-muted">Таблица пуста.</p>';
+                    return;
+                }
+                let html = '<div class="table-responsive"><table class="table table-striped table-bordered table-sm"><thead><tr>';
+                data.columns.forEach(col => {
+                    html += '<th>' + col + '</th>';
+                });
+                html += '</tr></thead><tbody>';
+                data.rows.forEach(row => {
+                    html += '<tr>';
+                    data.columns.forEach(col => {
+                        let val = row[col];
+                        if (val === null) val = '<span class="text-muted">NULL</span>';
+                        else if (typeof val === 'string' && val.length > 100) val = val.substring(0, 100) + '…';
+                        html += '<td>' + val + '</td>';
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody></table></div>';
+                display.innerHTML = html;
+            })
+            .catch(err => display.innerHTML = '<div class="alert alert-danger">Ошибка: ' + err.message + '</div>');
+    }
+
+    function loadTableSchema() {
+        const table = document.getElementById('tableSelect').value;
+        const display = document.getElementById('schemaDisplay');
+        if (!table) {
+            display.innerHTML = '';
+            return;
+        }
+        display.innerHTML = '<div class="spinner-border text-primary" role="status"></div>';
+        fetch('/api/admin/table_schema?table=' + encodeURIComponent(table))
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    display.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
+                    return;
+                }
+                let html = '<table class="table table-sm table-bordered"><thead><tr><th>Поле</th><th>Тип</th><th>Null</th><th>Ключ</th><th>По умолчанию</th></tr></thead><tbody>';
+                data.forEach(col => {
+                    html += `<tr><td>${col.name}</td><td>${col.type}</td><td>${col.notnull ? 'NO' : 'YES'}</td><td>${col.pk ? 'PRIMARY' : ''}</td><td>${col.dflt_value || ''}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                display.innerHTML = html;
+            })
+            .catch(err => display.innerHTML = '<div class="alert alert-danger">Ошибка: ' + err.message + '</div>');
+    }
+
+    function executeSql() {
+        const query = document.getElementById('sqlQuery').value.trim();
+        const resultDiv = document.getElementById('sqlResult');
+        if (!query) {
+            resultDiv.innerHTML = '<div class="alert alert-warning">Введите SQL запрос.</div>';
+            return;
+        }
+        resultDiv.innerHTML = '<div class="spinner-border text-primary" role="status"></div>';
+        fetch('/api/admin/sql', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: query })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                resultDiv.innerHTML = '<div class="alert alert-danger">' + data.error + '</div>';
+                return;
+            }
+            if (data.columns) {
+                // SELECT результат
+                let html = '<p><small>Найдено строк: ' + data.rows.length + '</small></p>';
+                if (data.rows.length === 0) {
+                    html += '<p class="text-muted">Нет данных.</p>';
+                } else {
+                    html += '<div class="table-responsive"><table class="table table-striped table-bordered table-sm"><thead><tr>';
+                    data.columns.forEach(col => {
+                        html += '<th>' + col + '</th>';
+                    });
+                    html += '</tr></thead><tbody>';
+                    data.rows.forEach(row => {
+                        html += '<tr>';
+                        data.columns.forEach(col => {
+                            let val = row[col];
+                            if (val === null) val = '<span class="text-muted">NULL</span>';
+                            else if (typeof val === 'string' && val.length > 100) val = val.substring(0, 100) + '…';
+                            html += '<td>' + val + '</td>';
+                        });
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table></div>';
+                }
+                resultDiv.innerHTML = html;
+            } else {
+                // Не SELECT
+                resultDiv.innerHTML = '<div class="alert alert-success">' + data.message + ' (затронуто строк: ' + data.affected + ')</div>';
+            }
+        })
+        .catch(err => resultDiv.innerHTML = '<div class="alert alert-danger">Ошибка: ' + err.message + '</div>');
+    }
+
+    // При загрузке страницы подписываемся на событие показа вкладки "База данных"
+    document.addEventListener('DOMContentLoaded', function() {
+        const dbTab = document.getElementById('db-tab');
+        if (dbTab) {
+            dbTab.addEventListener('shown.bs.tab', function (e) {
+                loadTables();
+            });
+        }
+        // Если вкладка уже активна (например, при обновлении) – подгружаем таблицы
+        if (document.getElementById('db').classList.contains('active')) {
+            loadTables();
+        }
+    });
+</script>
+</body>
+</html>

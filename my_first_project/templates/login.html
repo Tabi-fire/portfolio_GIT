@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход - Vitube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+    <div class="auth-container">
+        <h2>Вход в аккаунт</h2>
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label>Логин</label>
+                <input type="text" name="username" placeholder="Введите логин" required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" name="password" placeholder="Введите пароль" required>
+            </div>
+            <div class="form-group" id="email-group">
+                <label>Email (если указан при регистрации)</label>
+                <input type="email" name="email" placeholder="example@mail.com" id="login-email">
+                <small style="color: var(--text-sub); font-size: 12px; display: block; margin-top: 4px;">
+                    Поле обязательно, если вы указали email при создании аккаунта.
+                </small>
+            </div>
+            <button type="submit" class="btn-auth">Войти</button>
+        </form>
+        <p class="auth-switch">Нет аккаунта? <a href="{{ url_for('register') }}">Создать аккаунт</a></p>
+        <p class="auth-switch"><a href="{{ url_for('index') }}" style="color: var(--text-sub);">На главную</a></p>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999;"></div>
+</body>
+</html>

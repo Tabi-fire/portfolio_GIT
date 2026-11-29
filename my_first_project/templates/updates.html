@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Обновления — Vitube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Шапка (копируется из index.html) -->
+    <header>
+        <div class="logo"><a href="{{ url_for('index') }}">Vitube</a></div>
+        <form action="{{ url_for('index') }}" method="GET" class="search-form">
+            <input type="text" name="q" placeholder="Поиск" value="{{ request.args.get('q', '') }}">
+            <button type="submit" title="Поиск">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            </button>
+        </form>
+        <div class="header-right">
+            <a href="{{ url_for('studio_dashboard', upload=1) }}" class="btn-create"><span style="font-size: 18px; font-weight: bold;">+</span> Создать</a>
+            <div class="profile-container">
+                <button class="profile-circle-btn" onclick="toggleDropdown(event)">
+                    {% if current_user_avatar %}
+                        <img src="{{ current_user_avatar }}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <span>{{ current_username[0] | upper if current_username else 'U' }}</span>
+                    {% endif %}
+                </button>
+                <div id="profile-dropdown" class="dropdown-menu">
+                    {% if session.get('user_id') %}
+                        <div class="user-name-title">@{{ session['username'] }}</div>
+                        <a href="{{ url_for('channel_page', username=session['username']) }}">Мой канал</a>
+                        <a href="{{ url_for('studio_dashboard') }}">Творческая студия</a>
+                        <a href="{{ url_for('account_page') }}">Аккаунт</a>
+                        <a href="{{ url_for('logout') }}" style="color: #ff4e4e;">Выйти</a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}">Войти</a>
+                        <a href="{{ url_for('register') }}">Регистрация</a>
+                    {% endif %}
+                    <button onclick="toggleTheme(event)" id="theme-toggle-btn">
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                            <path d="M9 2c-1.05 0-2.05.16-3 .46 4.06 1.27 7 5.06 7 9.54 0 4.48-2.94 8.27-7 9.54.95.3 1.95.46 3 .46 5.52 0 10-4.48 10-10S14.52 2 9 2z"/>
+                        </svg>
+                        <span id="theme-text">Темная тема</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <div class="main-layout">
+        <aside class="sidebar-left">
+            <ul class="sidebar-menu">
+                <li class="{{ 'active' if request.endpoint == 'index' and not request.args.get('q') }}">
+                    <a href="{{ url_for('index') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        Главная
+                    </a>
+                </li>
+
+                {% if session.get('user_id') %}
+                <li class="{{ 'active' if request.endpoint == 'history_page' }}">
+                    <a href="{{ url_for('history_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-.5-13v4.08l3.19 1.91.52-.87-2.71-1.62V7h-1z"/>
+                        </svg>
+                        История
+                    </a>
+                </li>
+                <li class="{{ 'active' if request.endpoint == 'liked_page' }}">
+                    <a href="{{ url_for('liked_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        Понравившиеся
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="{{ 'active' if request.endpoint == 'updates_page' }}">
+                    <a href="{{ url_for('updates_page') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                        </svg>
+                        Обновления
+                    </a>
+                </li>
+
+                {% if not session.get('user_id') %}
+                <li style="list-style: none; margin-top: 12px; font-size: 14px; color: var(--text-sub, #888); padding: 0 16px; line-height: 1.5;">
+                    Доступ к дополнительным функциям открывается через 
+                    <a href="{{ url_for('login') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Вход</a> 
+                    или 
+                    <a href="{{ url_for('register') }}" style="color: #3ea6ff; text-decoration: none; background: transparent; padding: 0; margin: 0; border: none; font-weight: normal; display: inline; cursor: pointer;">Регистрацию</a>.
+                </li>
+                {% endif %}
+            </ul>
+        </aside>
+
+        <main style="flex: 1; padding: 30px 40px;">
+            <h1 style="margin-top: 0;">Обновления платформы</h1>
+
+            <!-- Если модератор, показываем форму добавления -->
+            {% if is_moderator(session.get('username')) %}
+            <div style="background: var(--bg-card); padding: 20px; border-radius: 12px; margin-bottom: 30px;">
+                <h3 style="margin-top: 0;">Добавить запись</h3>
+                <div class="form-group">
+                    <label>Заголовок</label>
+                    <input type="text" id="update-title" placeholder="Краткий заголовок">
+                </div>
+                <div class="form-group">
+                    <label>Содержание</label>
+                    <textarea id="update-content" rows="4" placeholder="Опишите изменения..."></textarea>
+                </div>
+                <button class="btn-submit-video" onclick="addUpdate()" style="width: auto; padding: 10px 30px;">Опубликовать</button>
+                <div id="update-status" style="margin-top: 10px; color: var(--text-sub);"></div>
+            </div>
+            {% endif %}
+
+            <!-- Список обновлений -->
+            <div id="updates-list">
+                {% for upd in updates %}
+                <div class="update-item" style="background: var(--bg-card); padding: 20px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #ff0000;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div>
+                            <h3 style="margin: 0 0 8px 0; font-size: 18px;">{{ upd.title }}</h3>
+                            <div style="color: var(--text-sub); font-size: 14px; margin-bottom: 10px;">
+                                <span>Автор: @{{ upd.author }}</span>
+                                <span style="margin-left: 20px;">{{ upd.timestamp }}</span>
+                            </div>
+                            <p style="margin: 0; white-space: pre-wrap; line-height: 1.5;">{{ upd.content }}</p>
+                        </div>
+                        {% if is_moderator(session.get('username')) %}
+                        <button onclick="deleteUpdate({{ upd.id }})" style="background: none; border: none; color: #ff4e4e; cursor: pointer; font-size: 20px; padding: 0 8px;">✕</button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <p style="color: var(--text-sub);">Пока нет обновлений.</p>
+                {% endfor %}
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function addUpdate() {
+            const title = document.getElementById('update-title').value.trim();
+            const content = document.getElementById('update-content').value.trim();
+            const status = document.getElementById('update-status');
+
+            if (!title || !content) {
+                status.textContent = 'Заполните оба поля.';
+                status.style.color = '#ff4e4e';
+                return;
+            }
+
+            fetch('/api/updates/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, content })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    status.textContent = 'Запись добавлена!';
+                    status.style.color = '#4caf50';
+                    document.getElementById('update-title').value = '';
+                    document.getElementById('update-content').value = '';
+                    // Перезагрузить страницу или добавить запись динамически
+                    location.reload();
+                } else {
+                    status.textContent = 'Ошибка: ' + data.message;
+                    status.style.color = '#ff4e4e';
+                }
+            })
+            .catch(err => {
+                status.textContent = 'Ошибка сети.';
+                status.style.color = '#ff4e4e';
+            });
+        }
+
+        function deleteUpdate(id) {
+            if (!confirm('Удалить эту запись?')) return;
+            fetch(`/api/updates/delete/${id}`, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    location.reload();
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            })
+            .catch(err => alert('Ошибка сети.'));
+        }
+    </script>
+</body>
+</html>
